@@ -14,83 +14,347 @@ import {
 import * as maplibregl from 'maplibre-gl';
 import { HubuntuStore } from '../state/hubuntu.store';
 
-function createTileStyle(isDark: boolean, provider: 'esri' | 'osm'): maplibregl.StyleSpecification {
-  if (provider === 'osm') {
-    return {
-      version: 8,
-      sources: {
-        basemap: {
-          type: 'raster',
-          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-          tileSize: 256,
-          maxzoom: 19,
-          attribution: '© OpenStreetMap contributors',
+/**
+ * Estilo vetorial 3D exclusivo do hubuntu inspirado diretamente no diorama ilustrado da Pequena África:
+ * - Telhados e sobrados históricos em terracota viva (#D96935 / #C7562A) e ocre (#E0965C)
+ * - Torres modernas do Centro/Porto em pedra calcária e ardósia (#C9BEB0 / #9FA8AE)
+ * - Baía de Guanabara azul-turquesa iluminada (#1285AE)
+ * - Vegetação tropical vibrante nos morros e praças (#49A642 / #2F8232)
+ * - Avenidas portuárias em ocre dourado (#F2D694) e ruas em pedra clara (#FAF4E8)
+ * - Luz solar direcional quente com extrusão 3D real dos prédios (sem API key via OpenFreeMap)
+ */
+function createHubuntu3DStyle(isDark: boolean): maplibregl.StyleSpecification {
+  return {
+    version: 8,
+    name: isDark ? 'hubuntu-3d-dark' : 'hubuntu-3d-light',
+    glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    light: isDark
+      ? {
+          anchor: 'map',
+          color: '#FFD8B5',
+          intensity: 0.38,
+          position: [1.3, 215, 42],
+        }
+      : {
+          anchor: 'map',
+          color: '#FFF4DE',
+          intensity: 0.5,
+          position: [1.35, 210, 40],
+        },
+    sources: {
+      openmaptiles: {
+        type: 'vector',
+        url: 'https://tiles.openfreemap.org/planet',
+      },
+    },
+    layers: [
+      // 1. Solo base quente (pedra-areia no claro / terra escura no noturno)
+      {
+        id: 'background',
+        type: 'background',
+        paint: {
+          'background-color': isDark ? '#1E1815' : '#EFE6D5',
         },
       },
-      layers: [
-        {
-          id: 'basemap-layer',
-          type: 'raster',
-          source: 'basemap',
-          minzoom: 0,
-          maxzoom: 22,
-          paint: { 'raster-fade-duration': 150 },
-        },
-      ],
-    };
-  }
 
-  if (isDark) {
-    return {
-      version: 8,
-      sources: {
-        darkBase: {
-          type: 'raster',
-          tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
-          ],
-          tileSize: 256,
-          maxzoom: 16,
-          attribution: '© Esri · © OpenStreetMap',
-        },
-        darkLabels: {
-          type: 'raster',
-          tiles: [
-            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
-          ],
-          tileSize: 256,
-          maxzoom: 16,
+      // 2. Áreas verdes e morros (Morro da Conceição, Providência, Campo de Santana, Praça da Harmonia)
+      {
+        id: 'landcover-grass',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'landcover',
+        filter: ['in', ['get', 'class'], ['literal', ['grass', 'park', 'farmland']]],
+        paint: {
+          'fill-color': isDark ? '#213D29' : '#52B047',
+          'fill-opacity': isDark ? 0.85 : 0.9,
         },
       },
-      layers: [
-        {
-          id: 'dark-base-layer',
-          type: 'raster',
-          source: 'darkBase',
-          minzoom: 0,
-          maxzoom: 22,
-          paint: { 'raster-fade-duration': 150 },
+      {
+        id: 'landcover-wood',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'landcover',
+        filter: ['==', ['get', 'class'], 'wood'],
+        paint: {
+          'fill-color': isDark ? '#193221' : '#318934',
+          'fill-opacity': 0.94,
         },
-        {
-          id: 'dark-labels-layer',
-          type: 'raster',
-          source: 'darkLabels',
-          minzoom: 0,
-          maxzoom: 22,
-          paint: { 'raster-fade-duration': 150 },
+      },
+      {
+        id: 'parks',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'park',
+        paint: {
+          'fill-color': isDark ? '#23422B' : '#45A33E',
+          'fill-opacity': 0.88,
         },
-      ],
-    };
-  }
+      },
+      {
+        id: 'landuse-green',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'landuse',
+        filter: ['in', ['get', 'class'], ['literal', ['park', 'cemetery', 'grass', 'pitch', 'playground']]],
+        paint: {
+          'fill-color': isDark ? '#24412C' : '#4EA944',
+          'fill-opacity': 0.85,
+        },
+      },
+      {
+        id: 'landuse-plaza',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'landuse',
+        filter: ['in', ['get', 'class'], ['literal', ['commercial', 'retail', 'industrial', 'railway']]],
+        paint: {
+          'fill-color': isDark ? '#27201B' : '#E7DAC6',
+          'fill-opacity': 0.65,
+        },
+      },
+
+      // 3. Baía de Guanabara e canais (azul-turquesa vibrante igual ao mapa 3D ilustrado)
+      {
+        id: 'water',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'water',
+        paint: {
+          'fill-color': isDark ? '#0D3342' : '#1184AD',
+        },
+      },
+      {
+        id: 'water-shoreline',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'water',
+        paint: {
+          'line-color': isDark ? '#1C5B70' : '#4EC2E0',
+          'line-width': 2.5,
+          'line-opacity': 0.75,
+        },
+      },
+
+      // 4. Trilhos / Ferrovia (Central do Brasil em ocre-ferrugem como no diorama)
+      {
+        id: 'railways',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'transportation',
+        filter: ['==', ['get', 'class'], 'rail'],
+        paint: {
+          'line-color': isDark ? '#704C34' : '#B97848',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1, 16, 3],
+          'line-opacity': 0.85,
+        },
+      },
+
+      // 5. Ruas, calçadões e avenidas portuárias (pedra clara + avenidas em ocre ensolarado)
+      {
+        id: 'roads-casing',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway']]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': isDark ? '#14100D' : '#C8B8A2',
+          'line-width': [
+            'interpolate',
+            ['exponential', 1.5],
+            ['zoom'],
+            12,
+            1.5,
+            15,
+            5,
+            18,
+            16,
+          ],
+        },
+      },
+      {
+        id: 'roads-pedestrian',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['path', 'track']]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': isDark ? '#3A3029' : '#DFD2BC',
+          'line-width': ['interpolate', ['linear'], ['zoom'], 14, 1, 17, 3.5],
+        },
+      },
+      {
+        id: 'roads-minor',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['minor', 'service', 'tertiary']]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': isDark ? '#342B25' : '#FAF5EB',
+          'line-width': [
+            'interpolate',
+            ['exponential', 1.5],
+            ['zoom'],
+            12,
+            0.8,
+            15,
+            3.5,
+            18,
+            12,
+          ],
+        },
+      },
+      {
+        id: 'roads-major',
+        type: 'line',
+        source: 'openmaptiles',
+        'source-layer': 'transportation',
+        filter: ['in', ['get', 'class'], ['literal', ['secondary', 'primary', 'trunk', 'motorway']]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': isDark ? '#544233' : '#F2D694',
+          'line-width': [
+            'interpolate',
+            ['exponential', 1.5],
+            ['zoom'],
+            12,
+            1.6,
+            15,
+            5.5,
+            18,
+            16,
+          ],
+        },
+      },
+
+      // 6. Base/sombra de chão dos edifícios (visível em todos os zooms, dá peso de maquete)
+      {
+        id: 'buildings-footprint',
+        type: 'fill',
+        source: 'openmaptiles',
+        'source-layer': 'building',
+        minzoom: 12,
+        paint: {
+          'fill-color': isDark ? '#3E2820' : '#D58457',
+          'fill-outline-color': isDark ? '#18120F' : '#A64D26',
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 12, 0.55, 14, 0.85],
+        },
+      },
+
+      // 7. EDIFÍCIOS 3D EXTRUDADOS COM PALETA TERRACOTA DA PEQUENA ÁFRICA
+      {
+        id: 'buildings-3d',
+        type: 'fill-extrusion',
+        source: 'openmaptiles',
+        'source-layer': 'building',
+        minzoom: 13.5,
+        filter: ['!=', ['get', 'hide_3d'], true],
+        paint: {
+          'fill-extrusion-color': isDark
+            ? [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'render_height'], 8],
+                0,
+                '#7D3F2A',
+                10,
+                '#663524',
+                18,
+                '#574135',
+                32,
+                '#433B36',
+                55,
+                '#3C4248',
+              ]
+            : [
+                'interpolate',
+                ['linear'],
+                ['coalesce', ['get', 'render_height'], 8],
+                0,
+                '#DA6B36', // Sobrados e casas da Pequena África: telha terracota viva
+                9,
+                '#C7562A', // Casarões coloniais: barro queimado
+                16,
+                '#E2985D', // Prédios médios / armazéns do Porto: ocre dourado
+                26,
+                '#D5C6B4', // Edifícios comerciais: pedra calcária quente
+                45,
+                '#9FA9B0', // Torres do Centro / Praça Mauá: concreto e vidro
+              ],
+          'fill-extrusion-height': [
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            13.5,
+            0,
+            14.2,
+            ['coalesce', ['get', 'render_height'], 8],
+          ],
+          'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
+          'fill-extrusion-opacity': 0.94,
+          'fill-extrusion-vertical-gradient': true,
+        },
+      },
+
+      // 8. Nomes de ruas (legibilidade editorial limpa sobre as vias)
+      {
+        id: 'road-labels',
+        type: 'symbol',
+        source: 'openmaptiles',
+        'source-layer': 'transportation_name',
+        minzoom: 14.5,
+        layout: {
+          'symbol-placement': 'line',
+          'text-field': ['coalesce', ['get', 'name:pt'], ['get', 'name']],
+          'text-font': ['Noto Sans Regular'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 14.5, 10, 17, 12.5],
+          'text-max-angle': 30,
+        },
+        paint: {
+          'text-color': isDark ? '#E8DDD1' : '#3B2C24',
+          'text-halo-color': isDark ? 'rgba(28,21,18,0.88)' : 'rgba(252,248,242,0.92)',
+          'text-halo-width': 1.6,
+        },
+      },
+
+      // 9. Nomes de bairros (Saúde, Gamboa, Santo Cristo, Centro)
+      {
+        id: 'place-labels',
+        type: 'symbol',
+        source: 'openmaptiles',
+        'source-layer': 'place',
+        filter: ['in', ['get', 'class'], ['literal', ['suburb', 'neighbourhood', 'quarter', 'city']]],
+        minzoom: 11,
+        layout: {
+          'text-field': ['coalesce', ['get', 'name:pt'], ['get', 'name']],
+          'text-font': ['Noto Sans Bold'],
+          'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11, 15, 14],
+          'text-transform': 'uppercase',
+          'text-letter-spacing': 0.08,
+        },
+        paint: {
+          'text-color': isDark ? '#F5DEC9' : '#5E3824',
+          'text-halo-color': isDark ? 'rgba(28,21,18,0.9)' : 'rgba(252,248,242,0.94)',
+          'text-halo-width': 2,
+        },
+      },
+    ],
+  };
+}
+
+function createFallbackRasterStyle(isDark: boolean): maplibregl.StyleSpecification {
+  const tileUrl = isDark
+    ? 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}'
+    : 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
 
   return {
     version: 8,
     sources: {
       basemap: {
         type: 'raster',
-        tiles: [
-          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-        ],
+        tiles: [tileUrl],
         tileSize: 256,
         maxzoom: 19,
         attribution: '© Esri · © OpenStreetMap',
@@ -103,18 +367,16 @@ function createTileStyle(isDark: boolean, provider: 'esri' | 'osm'): maplibregl.
         source: 'basemap',
         minzoom: 0,
         maxzoom: 22,
-        paint: { 'raster-fade-duration': 150 },
       },
     ],
   };
 }
 
 /**
- * Mapa Interativo contínuo estilo Google Maps (MapLibre GL JS):
- * - Tiles multi-CDN (CARTO Voyager / Dark Matter com fallback automático para OpenStreetMap)
- *   para carregamento rápido e completo de ponta a ponta sem espaços vazios.
- * - Redimensionamento automático (ResizeObserver + RAF + orientationchange) para nunca cortar o canvas.
- * - Controles flutuantes Glass a 16px (right-4) seguindo rigorosamente o Grid 8pt.
+ * Mapa 3D Interativo contínuo estilo Google Maps com identidade visual do diorama Pequena África:
+ * - Edifícios 3D reais em terracota/ocre, morros verde-esmeralda e Baía de Guanabara turquesa
+ * - Navegação infinita (arrastar, zoom, girar 360°, inclinar 3D ↔ 2D) sem API key
+ * - Fallback automático para Esri World Street Map em caso de bloqueio de rede
  */
 @Component({
   selector: 'app-map-canvas',
@@ -122,15 +384,15 @@ function createTileStyle(isDark: boolean, provider: 'esri' | 'osm'): maplibregl.
   imports: [CommonModule],
   host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="relative h-full w-full overflow-hidden bg-[#EDE6D9] dark:bg-[#1E1916]">
-      <!-- Canvas WebGL ancorado em 100% da área disponível -->
+    <div class="relative h-full w-full overflow-hidden bg-[#EFE6D5] dark:bg-[#1E1815]">
+      <!-- Canvas WebGL 3D ancorado em 100% da área disponível -->
       <div #mapHost class="absolute inset-0 h-full w-full"></div>
 
-      <!-- Indicador breve enquanto os primeiros tiles baixam -->
+      <!-- Indicador breve enquanto os blocos 3D carregam -->
       @if (!mapReady()) {
-        <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EDE6D9]/60 dark:bg-[#1E1916]/60">
+        <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EFE6D5]/65 dark:bg-[#1E1815]/65">
           <div class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-warm-1000 shadow-md dark:bg-warm-900 dark:text-warm-50">
-            Carregando ruas da Pequena África...
+            Carregando mapa 3D da Pequena África...
           </div>
         </div>
       }
@@ -239,8 +501,8 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
   private userMarker: maplibregl.Marker | null = null;
   private routeEtaMarker: maplibregl.Marker | null = null;
   private appliedThemeDark: boolean | null = null;
-  private provider: 'esri' | 'osm' = 'esri';
-  private tileErrorCount = 0;
+  private usingFallback = false;
+  private errorCount = 0;
 
   private readonly onWindowResize = () => {
     this.map?.resize();
@@ -259,8 +521,9 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         if (place && !this.store.activeRoute()) {
           this.map.flyTo({
             center: [place.coords.lng, place.coords.lat],
-            zoom: Math.max(this.map.getZoom(), 16.8),
-            duration: 650,
+            zoom: Math.max(this.map.getZoom(), 16.9),
+            pitch: this.store.mapMode() === '3d' ? 56 : 0,
+            duration: 700,
             essential: true,
           });
         }
@@ -289,35 +552,35 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         const c = this.store.userCoords();
         this.map.flyTo({
           center: [c.lng, c.lat],
-          zoom: 16.2,
-          pitch: this.store.mapMode() === '3d' ? 46 : 0,
-          bearing: this.store.mapMode() === '3d' ? -14 : 0,
+          zoom: 16.3,
+          pitch: this.store.mapMode() === '3d' ? 56 : 0,
+          bearing: this.store.mapMode() === '3d' ? -18 : 0,
           duration: 700,
         });
       }
     });
 
-    // Alterna inclinação 3D / 2D suavemente
+    // Alterna visão 3D (diorama inclinado) ↔ 2D (plano superior)
     effect(() => {
       const mode = this.store.mapMode();
       if (!this.map) return;
       this.map.easeTo({
-        pitch: mode === '3d' ? 46 : 0,
-        bearing: mode === '3d' ? -14 : 0,
-        duration: 450,
+        pitch: mode === '3d' ? 56 : 0,
+        bearing: mode === '3d' ? -18 : 0,
+        duration: 500,
       });
     });
 
-    // Alterna estilo claro / escuro
+    // Alterna tema claro / escuro do estilo 3D
     effect(() => {
       const dark = this.store.isDark();
       if (!this.map || this.appliedThemeDark === null || this.appliedThemeDark === dark) {
         return;
       }
       this.appliedThemeDark = dark;
-      this.provider = 'esri';
-      this.tileErrorCount = 0;
-      this.map.setStyle(createTileStyle(dark, 'esri'));
+      this.usingFallback = false;
+      this.errorCount = 0;
+      this.map.setStyle(createHubuntu3DStyle(dark));
     });
   }
 
@@ -328,19 +591,22 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const map = new maplibregl.Map({
         container: this.mapHost.nativeElement,
-        style: createTileStyle(initialDark, 'esri'),
+        style: createHubuntu3DStyle(initialDark),
         center: [-43.1878, -22.8971],
         zoom: 16.3,
-        minZoom: 11,
-        maxZoom: 19,
-        pitch: this.store.mapMode() === '3d' ? 46 : 0,
-        bearing: this.store.mapMode() === '3d' ? -14 : 0,
+        minZoom: 11.5,
+        maxZoom: 19.2,
+        pitch: this.store.mapMode() === '3d' ? 56 : 0,
+        bearing: this.store.mapMode() === '3d' ? -18 : 0,
+        maxPitch: 68,
         attributionControl: false,
-        fadeDuration: 150,
       });
 
       map.addControl(
-        new maplibregl.AttributionControl({ compact: true }),
+        new maplibregl.AttributionControl({
+          compact: true,
+          customAttribution: '© OpenFreeMap · © OpenStreetMap',
+        }),
         'bottom-right'
       );
 
@@ -369,10 +635,10 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
       });
 
       map.on('error', () => {
-        this.tileErrorCount += 1;
-        if (this.provider === 'esri' && this.tileErrorCount >= 3) {
-          this.provider = 'osm';
-          map.setStyle(createTileStyle(this.store.isDark(), 'osm'));
+        this.errorCount += 1;
+        if (!this.usingFallback && this.errorCount >= 4) {
+          this.usingFallback = true;
+          map.setStyle(createFallbackRasterStyle(this.store.isDark()));
         }
       });
 
@@ -390,15 +656,14 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
       this.mountUserMarker();
       this.mountPlaceMarkers();
 
-      // Garante redimensionamento completo do canvas WebGL após o layout estabilizar
       requestAnimationFrame(() => map.resize());
       this.resizeTimers.push(
         setTimeout(() => map.resize(), 150),
-        setTimeout(() => map.resize(), 450),
+        setTimeout(() => map.resize(), 500),
         setTimeout(() => {
           map.resize();
           markReady();
-        }, 1600)
+        }, 2000)
       );
 
       this.resizeObserver = new ResizeObserver(() => {
@@ -494,7 +759,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
 
       const labelBg = isDark
         ? 'background:rgba(28,21,18,0.94);color:#FCFAF7;border:1px solid #40362F;'
-        : 'background:rgba(255,255,255,0.95);color:#1C1512;border:1px solid #E8E0D5;';
+        : 'background:rgba(255,255,255,0.96);color:#1C1512;border:1px solid #E8E0D5;';
 
       entry.el.innerHTML = `
         ${
@@ -502,8 +767,8 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
             ? `<span style="${labelBg}" class="mb-1 block max-w-[168px] truncate rounded-full px-3 py-1 text-xs font-semibold shadow-md">${this.escapeHtml(place.name)}</span>`
             : ''
         }
-        <svg width="${isSelected ? 42 : 34}" height="${isSelected ? 48 : 40}" viewBox="-18 -38 36 42" style="display:block;filter:drop-shadow(0 3px 6px rgba(28,21,18,0.32));">
-          <ellipse cx="0" cy="0" rx="6.5" ry="2.8" fill="rgba(28,21,18,0.32)" />
+        <svg width="${isSelected ? 42 : 34}" height="${isSelected ? 48 : 40}" viewBox="-18 -38 36 42" style="display:block;filter:drop-shadow(0 3px 6px rgba(28,21,18,0.34));">
+          <ellipse cx="0" cy="0" rx="6.5" ry="2.8" fill="rgba(28,21,18,0.34)" />
           ${isSelected ? '<circle cx="0" cy="-20" r="15" fill="none" stroke="#D2491F" stroke-width="3" />' : ''}
           <path d="M0 0 C-3 -7 -11 -12 -11 -20 A11 11 0 1 1 11 -20 C11 -12 3 -7 0 0 Z" fill="${color}" stroke="#FCFAF7" stroke-width="2" />
           <circle cx="0" cy="-20" r="4" fill="#FCFAF7" />
@@ -530,7 +795,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         source: 'hubuntu-route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': 'rgba(252,250,247,0.94)',
+          'line-color': 'rgba(252,250,247,0.95)',
           'line-width': 11,
         },
       });
@@ -554,7 +819,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         source: 'hubuntu-route',
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
-          'line-color': 'rgba(255,255,255,0.85)',
+          'line-color': 'rgba(255,255,255,0.88)',
           'line-width': 2.5,
           'line-dasharray': [2, 3],
         },
