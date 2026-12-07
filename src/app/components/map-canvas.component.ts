@@ -14,33 +14,86 @@ import {
 import * as maplibregl from 'maplibre-gl';
 import { HubuntuStore } from '../state/hubuntu.store';
 
-function createTileStyle(isDark: boolean, provider: 'carto' | 'osm'): maplibregl.StyleSpecification {
-  const tiles =
-    provider === 'osm'
-      ? ['https://tile.openstreetmap.org/{z}/{x}/{y}.png']
-      : isDark
-        ? [
-            'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-            'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-            'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-            'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
-          ]
-        : [
-            'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-            'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
-          ];
+function createTileStyle(isDark: boolean, provider: 'esri' | 'osm'): maplibregl.StyleSpecification {
+  if (provider === 'osm') {
+    return {
+      version: 8,
+      sources: {
+        basemap: {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          maxzoom: 19,
+          attribution: '© OpenStreetMap contributors',
+        },
+      },
+      layers: [
+        {
+          id: 'basemap-layer',
+          type: 'raster',
+          source: 'basemap',
+          minzoom: 0,
+          maxzoom: 22,
+          paint: { 'raster-fade-duration': 150 },
+        },
+      ],
+    };
+  }
+
+  if (isDark) {
+    return {
+      version: 8,
+      sources: {
+        darkBase: {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          maxzoom: 16,
+          attribution: '© Esri · © OpenStreetMap',
+        },
+        darkLabels: {
+          type: 'raster',
+          tiles: [
+            'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+          ],
+          tileSize: 256,
+          maxzoom: 16,
+        },
+      },
+      layers: [
+        {
+          id: 'dark-base-layer',
+          type: 'raster',
+          source: 'darkBase',
+          minzoom: 0,
+          maxzoom: 22,
+          paint: { 'raster-fade-duration': 150 },
+        },
+        {
+          id: 'dark-labels-layer',
+          type: 'raster',
+          source: 'darkLabels',
+          minzoom: 0,
+          maxzoom: 22,
+          paint: { 'raster-fade-duration': 150 },
+        },
+      ],
+    };
+  }
 
   return {
     version: 8,
     sources: {
       basemap: {
         type: 'raster',
-        tiles,
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+        ],
         tileSize: 256,
         maxzoom: 19,
-        attribution: '© OpenStreetMap · © CARTO',
+        attribution: '© Esri · © OpenStreetMap',
       },
     },
     layers: [
@@ -50,9 +103,7 @@ function createTileStyle(isDark: boolean, provider: 'carto' | 'osm'): maplibregl
         source: 'basemap',
         minzoom: 0,
         maxzoom: 22,
-        paint: {
-          'raster-fade-duration': 180,
-        },
+        paint: { 'raster-fade-duration': 150 },
       },
     ],
   };
@@ -188,7 +239,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
   private userMarker: maplibregl.Marker | null = null;
   private routeEtaMarker: maplibregl.Marker | null = null;
   private appliedThemeDark: boolean | null = null;
-  private provider: 'carto' | 'osm' = 'carto';
+  private provider: 'esri' | 'osm' = 'esri';
   private tileErrorCount = 0;
 
   private readonly onWindowResize = () => {
@@ -264,9 +315,9 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         return;
       }
       this.appliedThemeDark = dark;
-      this.provider = 'carto';
+      this.provider = 'esri';
       this.tileErrorCount = 0;
-      this.map.setStyle(createTileStyle(dark, 'carto'));
+      this.map.setStyle(createTileStyle(dark, 'esri'));
     });
   }
 
@@ -277,9 +328,9 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const map = new maplibregl.Map({
         container: this.mapHost.nativeElement,
-        style: createTileStyle(initialDark, 'carto'),
-        center: [-43.1865, -22.8973],
-        zoom: 16.0,
+        style: createTileStyle(initialDark, 'esri'),
+        center: [-43.1878, -22.8971],
+        zoom: 16.3,
         minZoom: 11,
         maxZoom: 19,
         pitch: this.store.mapMode() === '3d' ? 46 : 0,
@@ -319,7 +370,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
 
       map.on('error', () => {
         this.tileErrorCount += 1;
-        if (this.provider === 'carto' && this.tileErrorCount >= 3) {
+        if (this.provider === 'esri' && this.tileErrorCount >= 3) {
           this.provider = 'osm';
           map.setStyle(createTileStyle(this.store.isDark(), 'osm'));
         }
