@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@keyframes routeDraw {
+  from { stroke-dashoffset: 900; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes pulseRing {
+  0% { transform: scale(1); opacity: 0.65; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.animate-route-draw {
+  stroke-dasharray: 900;
+  animation: routeDraw 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.animate-pulse-ring {
+  animation: pulseRing 1.9s ease-out infinite;
+}
+.tabular-nums { font-variant-numeric: tabular-nums; }
+.glass-regular {
+  background: rgba(252, 250, 247, 0.8);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+}
+.dark .glass-regular {
+  background: rgba(33, 27, 23, 0.82);
+  border: 1px solid rgba(245, 240, 233, 0.16);
+}
+.glass-clear {
+  background: rgba(252, 250, 247, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+.dark .glass-clear {
+  background: rgba(33, 27, 23, 0.66);
+  border: 1px solid rgba(245, 240, 233, 0.16);
+}
+.glass-reduced {
+  background: #f5f0e9 !important;
+  backdrop-filter: none !important;
+  border: 1px solid #e8e0d5 !important;
+}
+.dark .glass-reduced {
+  background: #2c241f !important;
+  border: 1px solid #40362f !important;
+}
