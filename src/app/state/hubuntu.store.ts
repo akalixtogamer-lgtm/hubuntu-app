@@ -5,11 +5,13 @@ import {
   CategoryId,
   COMMUNITY_EVENTS,
   computeWalkingRoute,
+  DEFAULT_USER_COORDS,
   DEFAULT_USER_POINT,
   DISCOVERY_STORIES,
   FILTER_META,
   FilterId,
   filterPlaces,
+  GeoCoords,
   PEQUENA_AFRICA_TIMELINE,
   PLACES,
   Place,
@@ -22,7 +24,7 @@ import {
 
 export type Stage = 'splash' | 'welcome' | 'permission' | 'app';
 export type TabId = 'mapa' | 'descobrir' | 'comunidade';
-export type OverlayPanel = 'none' | 'perfil' | 'menu' | 'colaborar';
+export type OverlayPanel = 'none' | 'perfil' | 'menu' | 'colaborar' | 'auth';
 
 @Injectable({ providedIn: 'root' })
 export class HubuntuStore {
@@ -43,6 +45,8 @@ export class HubuntuStore {
   readonly stories = DISCOVERY_STORIES;
   readonly timeline = PEQUENA_AFRICA_TIMELINE;
   readonly userPoint = DEFAULT_USER_POINT;
+  userCoords = signal<GeoCoords>(DEFAULT_USER_COORDS);
+  geoStatus = signal<'default' | 'located' | 'denied'>('default');
 
   // Fluxo & Aparência
   stage = signal<Stage>('splash');
@@ -179,7 +183,33 @@ export class HubuntuStore {
     if (!target) return;
     this.selectedPlaceId.set(placeId);
     this.sheetExpanded.set(false);
-    this.activeRoute.set(computeWalkingRoute(this.userPoint, target.mapPos));
+    this.activeRoute.set(
+      computeWalkingRoute(this.userPoint, target.mapPos, this.userCoords(), target.coords)
+    );
+  }
+
+  requestGeolocation() {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.geoStatus.set('denied');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        // Se o usuário estiver na região do Rio, usa a posição real; senão mantém na Pequena África para a demonstração continuar útil
+        const nearRio =
+          latitude > -23.15 && latitude < -22.70 && longitude > -43.55 && longitude < -43.05;
+        if (nearRio) {
+          this.userCoords.set({ lng: longitude, lat: latitude });
+        }
+        this.geoStatus.set('located');
+        this.recenterNonce.update((n) => n + 1);
+      },
+      () => {
+        this.geoStatus.set('denied');
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
   }
 
   recenterMap() {

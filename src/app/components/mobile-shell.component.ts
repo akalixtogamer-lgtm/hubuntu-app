@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../state/auth.service';
 import { HubuntuStore } from '../state/hubuntu.store';
 import { MapCanvasComponent } from './map-canvas.component';
 import { PlaceDetailComponent } from './place-detail.component';
@@ -142,10 +143,21 @@ import {
                 <button
                   type="button"
                   (click)="store.overlay.set('perfil')"
-                  aria-label="Abrir perfil"
-                  [class]="'flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-sora text-sm font-extrabold text-brand-700 shadow-lg dark:text-brand-400 ' + store.glassRegular()"
+                  [attr.aria-label]="auth.isAuthenticated() ? 'Abrir perfil' : 'Entrar ou criar conta'"
+                  [class]="'relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full font-sora text-sm font-extrabold text-brand-700 shadow-lg dark:text-brand-400 ' + store.glassRegular()"
                 >
-                  C
+                  @if (auth.currentUser(); as u) {
+                    @if (u.avatarDataUrl) {
+                      <img [src]="u.avatarDataUrl" [alt]="u.name" class="h-full w-full object-cover" />
+                    } @else {
+                      <span>{{ auth.initials() }}</span>
+                    }
+                  } @else {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                  }
                 </button>
               </div>
 
@@ -479,10 +491,21 @@ import {
             <button
               type="button"
               (click)="store.overlay.set('perfil')"
-              aria-label="Abrir perfil"
-              class="flex h-12 w-12 items-center justify-center rounded-full border border-warm-200 bg-white font-sora text-sm font-extrabold text-brand-700 dark:border-warm-800 dark:bg-warm-900 dark:text-brand-400"
+              [attr.aria-label]="auth.isAuthenticated() ? 'Abrir perfil' : 'Entrar ou criar conta'"
+              class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-warm-200 bg-white font-sora text-sm font-extrabold text-brand-700 dark:border-warm-800 dark:bg-warm-900 dark:text-brand-400"
             >
-              C
+              @if (auth.currentUser(); as u) {
+                @if (u.avatarDataUrl) {
+                  <img [src]="u.avatarDataUrl" [alt]="u.name" class="h-full w-full object-cover" />
+                } @else {
+                  <span>{{ auth.initials() }}</span>
+                }
+              } @else {
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              }
             </button>
           </header>
 
@@ -718,6 +741,7 @@ import {
 })
 export class MobileShellComponent {
   readonly store = inject(HubuntuStore);
+  readonly auth = inject(AuthService);
   readonly eventFilters: Array<'Todos' | 'Hoje' | 'Fim de semana'> = [
     'Todos',
     'Hoje',

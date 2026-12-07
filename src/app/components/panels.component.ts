@@ -2,7 +2,9 @@ import { CommonModule } from '@angular/common';
 import { Component, effect, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CategoryId, WalkingTour } from '../data/hubuntu.data';
+import { AuthService, processAvatarFile, UserRole } from '../state/auth.service';
 import { HubuntuStore } from '../state/hubuntu.store';
+import { AuthPanelComponent } from './auth-panel.component';
 
 /**
  * Painel de Roteiro a Pé (Caminhos de memória / Sabores & Axé).
@@ -209,16 +211,18 @@ export class TourDetailPanelComponent {
 }
 
 /**
- * Painel de Perfil + Área do Empreendedor (Carla Luiza).
+ * Painel de Perfil completo com Login, Cadastro, Upload de Foto, Edição de Perfil e Área do Empreendedor.
  */
 @Component({
   selector: 'app-perfil-panel',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FormsModule, AuthPanelComponent],
   template: `
     <div class="flex h-full flex-col bg-white dark:bg-warm-950">
       <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
-        <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Perfil</h2>
+        <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
+          {{ auth.isAuthenticated() ? 'Meu Perfil' : 'Conta hubuntu' }}
+        </h2>
         <button
           type="button"
           (click)="closed.emit()"
@@ -229,141 +233,391 @@ export class TourDetailPanelComponent {
         </button>
       </div>
 
-      <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
-        <div class="flex items-center gap-4 rounded-2xl border border-warm-200 bg-warm-100 p-4 dark:border-warm-800 dark:bg-warm-900">
-          <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand-700 font-sora text-xl font-extrabold text-white dark:bg-brand-400 dark:text-warm-1000">
-            C
-          </div>
-          <div class="min-w-0">
-            <h3 class="font-sora text-lg font-bold text-warm-1000 dark:text-warm-50">Carla Luiza</h3>
-            <p class="text-xs font-medium text-warm-700 dark:text-warm-300">
-              Exploradora & Afroempreendedora · Saúde, RJ
-            </p>
-          </div>
+      @if (!auth.isAuthenticated()) {
+        <div class="flex-1 overflow-hidden">
+          <app-auth-panel [showHeader]="false" />
         </div>
-
-        <!-- Área do Empreendedor -->
-        <section class="space-y-4 rounded-2xl border border-warm-200 bg-warm-100 p-4 dark:border-warm-800 dark:bg-warm-900">
-          <div class="flex items-center justify-between">
-            <h3 class="font-sora text-sm font-bold text-warm-1000 dark:text-warm-50">
-              Área do Empreendedor
-            </h3>
-            <span class="rounded-full bg-[#3B6F4E]/15 px-3 py-1 text-xs font-semibold text-[#3B6F4E] dark:text-[#7ED19D]">
-              Ativo
-            </span>
-          </div>
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-2xl bg-white p-3 dark:bg-warm-950">
-              <p class="font-sora text-lg font-bold text-warm-1000 tabular-nums dark:text-warm-50">
-                {{ store.businessCount() }}
-              </p>
-              <p class="text-xs text-warm-700 dark:text-warm-300">Negócios</p>
-            </div>
-            <div class="rounded-2xl bg-white p-3 dark:bg-warm-950">
-              <p class="font-sora text-lg font-bold text-warm-1000 tabular-nums dark:text-warm-50">
-                {{ store.contactsGenerated() }}
-              </p>
-              <p class="text-xs text-warm-700 dark:text-warm-300">Contatos</p>
-            </div>
-            <div class="rounded-2xl bg-white p-3 dark:bg-warm-950">
-              <p class="font-sora text-lg font-bold text-warm-1000 tabular-nums dark:text-warm-50">
-                {{ store.visitedIds().length }}
-              </p>
-              <p class="text-xs text-warm-700 dark:text-warm-300">Visitas</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            (click)="store.openColaborar('negocio')"
-            class="min-h-[48px] w-full rounded-full bg-brand-700 px-4 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
-          >
-            Cadastrar novo negócio
-          </button>
-        </section>
-
-        <!-- Salvos & Quero ir -->
-        <section class="space-y-3">
-          <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
-            Salvos e Quero ir ({{ store.savedPlacesList().length }})
-          </h3>
-          @if (store.savedPlacesList().length === 0) {
-            <p class="rounded-2xl border border-warm-200 p-4 text-sm text-warm-700 dark:border-warm-800 dark:text-warm-300">
-              Você ainda não salvou lugares. Toque em um pin no mapa para salvar.
-            </p>
-          } @else {
-            <div class="space-y-2">
-              @for (p of store.savedPlacesList(); track p.id) {
-                <button
-                  type="button"
-                  (click)="store.selectPlace(p.id, true)"
-                  class="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-warm-200 bg-white px-4 py-3 text-left transition hover:border-brand-600 dark:border-warm-800 dark:bg-warm-900"
-                >
-                  <div class="min-w-0">
-                    <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
-                      {{ p.name }}
-                    </p>
-                    <p class="text-xs text-warm-700 dark:text-warm-300">
-                      {{ store.categoryMeta[p.category].label }} · {{ p.distanceMeters }} m
-                    </p>
-                  </div>
-                  <span class="text-xs font-bold text-brand-700 dark:text-brand-400">Abrir →</span>
-                </button>
-              }
-            </div>
-          }
-        </section>
-
-        <!-- Visitados -->
-        <section class="space-y-3">
-          <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
-            Lugares visitados ({{ store.visitedPlacesList().length }})
-          </h3>
-          <div class="space-y-2">
-            @for (p of store.visitedPlacesList(); track p.id) {
-              <button
-                type="button"
-                (click)="store.selectPlace(p.id, false)"
-                class="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-warm-200 bg-warm-100 px-4 py-3 text-left dark:border-warm-800 dark:bg-warm-900"
-              >
-                <div class="min-w-0">
-                  <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
-                    ✓ {{ p.name }}
-                  </p>
-                  <p class="text-xs text-warm-700 dark:text-warm-300">{{ p.address }}</p>
-                </div>
-              </button>
-            }
-          </div>
-        </section>
-
-        <!-- Envios da comunidade -->
-        <section class="space-y-3">
-          <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
-            Meus envios ({{ store.submissions().length }})
-          </h3>
-          <div class="space-y-2">
-            @for (sub of store.submissions(); track sub.id) {
-              <div class="flex items-center justify-between gap-3 rounded-2xl border border-warm-200 p-4 dark:border-warm-800">
-                <div class="min-w-0">
-                  <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
-                    {{ sub.name }}
-                  </p>
-                  <p class="truncate text-xs text-warm-700 dark:text-warm-300">{{ sub.address }}</p>
-                </div>
-                <span class="shrink-0 rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-warm-1000 dark:bg-warm-900 dark:text-warm-50">
-                  {{ sub.status }}
-                </span>
+      } @else {
+        @if (auth.currentUser(); as user) {
+          <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+            @if (feedback()) {
+              <div class="flex items-center justify-between gap-3 rounded-2xl border border-[#3B6F4E]/30 bg-[#3B6F4E]/10 px-4 py-3 text-xs font-semibold text-[#3B6F4E] dark:text-[#7ED19D]">
+                <span>{{ feedback() }}</span>
+                <button type="button" (click)="feedback.set('')" class="font-bold">✕</button>
               </div>
             }
+
+            @if (photoError()) {
+              <div class="rounded-2xl border border-[#B43326]/30 bg-[#B43326]/10 px-4 py-3 text-xs font-semibold text-[#B43326] dark:text-[#FF8C7E]">
+                {{ photoError() }}
+              </div>
+            }
+
+            <!-- Cartão de Identidade + Upload de Foto -->
+            <div class="space-y-4 rounded-2xl border border-warm-200 bg-warm-100 p-4 dark:border-warm-800 dark:bg-warm-900">
+              <div class="flex items-center gap-4">
+                <div class="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-2 border-brand-600 bg-brand-700 dark:bg-brand-400">
+                  @if (user.avatarDataUrl) {
+                    <img
+                      [src]="user.avatarDataUrl"
+                      [alt]="'Foto de ' + user.name"
+                      class="h-full w-full object-cover"
+                    />
+                  } @else {
+                    <div class="flex h-full w-full items-center justify-center font-sora text-xl font-extrabold text-white dark:text-warm-1000">
+                      {{ auth.initials() }}
+                    </div>
+                  }
+                </div>
+
+                <div class="min-w-0 flex-1 space-y-1">
+                  <h3 class="truncate font-sora text-lg font-bold text-warm-1000 dark:text-warm-50">
+                    {{ user.name }}
+                  </h3>
+                  <p class="truncate text-xs font-medium text-warm-700 dark:text-warm-300">
+                    {{ user.email }}
+                  </p>
+                  <p class="text-xs font-semibold text-brand-700 dark:text-brand-400">
+                    {{ user.role === 'empreendedor' ? 'Afroempreendedor(a)' : 'Explorador(a)' }} · {{ user.neighborhood }}
+                  </p>
+                </div>
+              </div>
+
+              @if (user.bio) {
+                <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300">
+                  {{ user.bio }}
+                </p>
+              }
+
+              <div class="flex flex-wrap gap-2">
+                <label class="inline-flex min-h-[40px] cursor-pointer items-center justify-center rounded-full bg-warm-1000 px-4 text-xs font-semibold text-warm-150 transition hover:opacity-90 dark:bg-warm-100 dark:text-warm-1000">
+                  {{ user.avatarDataUrl ? 'Trocar foto' : 'Adicionar foto' }}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    (change)="onAvatarSelected($event)"
+                    class="hidden"
+                  />
+                </label>
+
+                @if (user.avatarDataUrl) {
+                  <button
+                    type="button"
+                    (click)="removeAvatar()"
+                    class="min-h-[40px] rounded-full border border-warm-300 bg-white px-3 text-xs font-semibold text-warm-700 dark:border-warm-700 dark:bg-warm-950 dark:text-warm-300"
+                  >
+                    Remover foto
+                  </button>
+                }
+
+                <button
+                  type="button"
+                  (click)="toggleEdit(user)"
+                  class="min-h-[40px] rounded-full border border-warm-300 bg-white px-4 text-xs font-semibold text-warm-1000 dark:border-warm-700 dark:bg-warm-950 dark:text-warm-50"
+                >
+                  {{ editOpen() ? 'Fechar edição' : 'Editar perfil' }}
+                </button>
+              </div>
+
+              <!-- Formulário de Edição de Perfil e Senha -->
+              @if (editOpen()) {
+                <div class="space-y-4 border-t border-warm-200 pt-4 dark:border-warm-800">
+                  <form (ngSubmit)="saveProfile()" class="space-y-3">
+                    <div class="space-y-1">
+                      <label class="block text-xs font-semibold text-warm-700 dark:text-warm-300">Nome</label>
+                      <input
+                        type="text"
+                        name="editName"
+                        [(ngModel)]="editName"
+                        required
+                        class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-white px-4 text-sm text-warm-1000 outline-none focus:border-brand-600 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                      />
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        (click)="editRole = 'explorador'"
+                        class="min-h-[48px] rounded-2xl border px-3 text-xs font-semibold"
+                        [class]="editRole === 'explorador' ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000' : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50'"
+                      >
+                        Explorador(a)
+                      </button>
+                      <button
+                        type="button"
+                        (click)="editRole = 'empreendedor'"
+                        class="min-h-[48px] rounded-2xl border px-3 text-xs font-semibold"
+                        [class]="editRole === 'empreendedor' ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000' : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50'"
+                      >
+                        Afroempreendedor(a)
+                      </button>
+                    </div>
+                    <div class="space-y-1">
+                      <label class="block text-xs font-semibold text-warm-700 dark:text-warm-300">Bairro / Cidade</label>
+                      <input
+                        type="text"
+                        name="editNeighborhood"
+                        [(ngModel)]="editNeighborhood"
+                        class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-white px-4 text-sm text-warm-1000 outline-none focus:border-brand-600 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                      />
+                    </div>
+                    <div class="space-y-1">
+                      <label class="block text-xs font-semibold text-warm-700 dark:text-warm-300">Bio</label>
+                      <textarea
+                        name="editBio"
+                        [(ngModel)]="editBio"
+                        rows="2"
+                        placeholder="Conte um pouco sobre você ou seu negócio..."
+                        class="w-full rounded-2xl border border-warm-200 bg-white p-3 text-sm text-warm-1000 outline-none focus:border-brand-600 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                      ></textarea>
+                    </div>
+                    <button
+                      type="submit"
+                      class="min-h-[48px] w-full rounded-full bg-brand-700 px-4 text-xs font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+                    >
+                      Salvar alterações
+                    </button>
+                  </form>
+
+                  <form (ngSubmit)="savePassword()" class="space-y-3 border-t border-warm-200 pt-4 dark:border-warm-800">
+                    <p class="font-sora text-xs font-bold uppercase tracking-wider text-warm-700 dark:text-warm-300">
+                      Alterar senha
+                    </p>
+                    <input
+                      type="password"
+                      name="curPass"
+                      [(ngModel)]="currentPassword"
+                      placeholder="Senha atual"
+                      class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-white px-4 text-sm text-warm-1000 outline-none focus:border-brand-600 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                    />
+                    <input
+                      type="password"
+                      name="newPass"
+                      [(ngModel)]="newPassword"
+                      placeholder="Nova senha (mín. 6 caracteres)"
+                      class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-white px-4 text-sm text-warm-1000 outline-none focus:border-brand-600 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                    />
+                    <button
+                      type="submit"
+                      class="min-h-[48px] w-full rounded-full border border-warm-1000 px-4 text-xs font-semibold text-warm-1000 dark:border-warm-300 dark:text-warm-50"
+                    >
+                      Atualizar senha
+                    </button>
+                  </form>
+                </div>
+              }
+            </div>
+
+            <!-- Área do Empreendedor -->
+            <section class="space-y-4 rounded-2xl border border-warm-200 bg-warm-100 p-4 dark:border-warm-800 dark:bg-warm-900">
+              <div class="flex items-center justify-between">
+                <h3 class="font-sora text-sm font-bold text-warm-1000 dark:text-warm-50">
+                  Área do Empreendedor
+                </h3>
+                <span class="rounded-full bg-[#3B6F4E]/15 px-3 py-1 text-xs font-semibold text-[#3B6F4E] dark:text-[#7ED19D]">
+                  Ativo
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-2xl bg-white p-3 dark:bg-warm-950">
+                  <p class="font-sora text-lg font-bold text-warm-1000 tabular-nums dark:text-warm-50">
+                    {{ store.businessCount() }}
+                  </p>
+                  <p class="text-xs text-warm-700 dark:text-warm-300">Negócios</p>
+                </div>
+                <div class="rounded-2xl bg-white p-3 dark:bg-warm-950">
+                  <p class="font-sora text-lg font-bold text-warm-1000 tabular-nums dark:text-warm-50">
+                    {{ store.contactsGenerated() }}
+                  </p>
+                  <p class="text-xs text-warm-700 dark:text-warm-300">Contatos</p>
+                </div>
+                <div class="rounded-2xl bg-white p-3 dark:bg-warm-950">
+                  <p class="font-sora text-lg font-bold text-warm-1000 tabular-nums dark:text-warm-50">
+                    {{ store.visitedIds().length }}
+                  </p>
+                  <p class="text-xs text-warm-700 dark:text-warm-300">Visitas</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                (click)="store.openColaborar('negocio')"
+                class="min-h-[48px] w-full rounded-full bg-brand-700 px-4 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+              >
+                Cadastrar novo negócio
+              </button>
+            </section>
+
+            <!-- Salvos & Quero ir -->
+            <section class="space-y-3">
+              <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
+                Salvos e Quero ir ({{ store.savedPlacesList().length }})
+              </h3>
+              @if (store.savedPlacesList().length === 0) {
+                <p class="rounded-2xl border border-warm-200 p-4 text-sm text-warm-700 dark:border-warm-800 dark:text-warm-300">
+                  Você ainda não salvou lugares. Toque em um pin no mapa para salvar.
+                </p>
+              } @else {
+                <div class="space-y-2">
+                  @for (p of store.savedPlacesList(); track p.id) {
+                    <button
+                      type="button"
+                      (click)="store.selectPlace(p.id, true)"
+                      class="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-warm-200 bg-white px-4 py-3 text-left transition hover:border-brand-600 dark:border-warm-800 dark:bg-warm-900"
+                    >
+                      <div class="min-w-0">
+                        <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
+                          {{ p.name }}
+                        </p>
+                        <p class="text-xs text-warm-700 dark:text-warm-300">
+                          {{ store.categoryMeta[p.category].label }} · {{ p.distanceMeters }} m
+                        </p>
+                      </div>
+                      <span class="text-xs font-bold text-brand-700 dark:text-brand-400">Abrir →</span>
+                    </button>
+                  }
+                </div>
+              }
+            </section>
+
+            <!-- Visitados -->
+            <section class="space-y-3">
+              <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
+                Lugares visitados ({{ store.visitedPlacesList().length }})
+              </h3>
+              <div class="space-y-2">
+                @for (p of store.visitedPlacesList(); track p.id) {
+                  <button
+                    type="button"
+                    (click)="store.selectPlace(p.id, false)"
+                    class="flex min-h-[56px] w-full items-center justify-between gap-3 rounded-2xl border border-warm-200 bg-warm-100 px-4 py-3 text-left dark:border-warm-800 dark:bg-warm-900"
+                  >
+                    <div class="min-w-0">
+                      <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
+                        ✓ {{ p.name }}
+                      </p>
+                      <p class="text-xs text-warm-700 dark:text-warm-300">{{ p.address }}</p>
+                    </div>
+                  </button>
+                }
+              </div>
+            </section>
+
+            <!-- Envios da comunidade -->
+            <section class="space-y-3">
+              <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
+                Meus envios ({{ store.submissions().length }})
+              </h3>
+              <div class="space-y-2">
+                @for (sub of store.submissions(); track sub.id) {
+                  <div class="flex items-center justify-between gap-3 rounded-2xl border border-warm-200 p-4 dark:border-warm-800">
+                    <div class="min-w-0">
+                      <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
+                        {{ sub.name }}
+                      </p>
+                      <p class="truncate text-xs text-warm-700 dark:text-warm-300">{{ sub.address }}</p>
+                    </div>
+                    <span class="shrink-0 rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-warm-1000 dark:bg-warm-900 dark:text-warm-50">
+                      {{ sub.status }}
+                    </span>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <!-- Sair da conta -->
+            <button
+              type="button"
+              (click)="logout()"
+              class="min-h-[48px] w-full rounded-full border border-[#B43326]/40 px-4 text-sm font-semibold text-[#B43326] transition hover:bg-[#B43326]/10 dark:text-[#FF8C7E]"
+            >
+              Sair da conta
+            </button>
           </div>
-        </section>
-      </div>
+        }
+      }
     </div>
   `,
 })
 export class PerfilPanelComponent {
   readonly store = inject(HubuntuStore);
+  readonly auth = inject(AuthService);
   closed = output<void>();
+
+  editOpen = signal(false);
+  feedback = signal('');
+  photoError = signal('');
+
+  editName = '';
+  editRole: UserRole = 'explorador';
+  editNeighborhood = '';
+  editBio = '';
+  currentPassword = '';
+  newPassword = '';
+
+  toggleEdit(user: { name: string; role: UserRole; neighborhood: string; bio: string }) {
+    if (!this.editOpen()) {
+      this.editName = user.name;
+      this.editRole = user.role;
+      this.editNeighborhood = user.neighborhood;
+      this.editBio = user.bio;
+    }
+    this.editOpen.set(!this.editOpen());
+    this.photoError.set('');
+  }
+
+  async onAvatarSelected(event: Event) {
+    const inputEl = event.target as HTMLInputElement;
+    const file = inputEl.files?.[0];
+    if (!file) return;
+    this.photoError.set('');
+    try {
+      const dataUrl = await processAvatarFile(file);
+      this.auth.updateAvatar(dataUrl);
+      this.feedback.set('Foto de perfil atualizada!');
+    } catch (err) {
+      this.photoError.set(err instanceof Error ? err.message : 'Erro ao atualizar foto.');
+    } finally {
+      inputEl.value = '';
+    }
+  }
+
+  removeAvatar() {
+    this.auth.updateAvatar(null);
+    this.feedback.set('Foto removida.');
+  }
+
+  saveProfile() {
+    const res = this.auth.updateProfile({
+      name: this.editName,
+      role: this.editRole,
+      neighborhood: this.editNeighborhood,
+      bio: this.editBio,
+    });
+    if (!res.ok) {
+      this.photoError.set(res.error ?? 'Erro ao salvar perfil.');
+      return;
+    }
+    this.photoError.set('');
+    this.feedback.set('Perfil atualizado com sucesso!');
+    this.editOpen.set(false);
+  }
+
+  async savePassword() {
+    this.photoError.set('');
+    const res = await this.auth.changePassword(this.currentPassword, this.newPassword);
+    if (!res.ok) {
+      this.photoError.set(res.error ?? 'Erro ao atualizar senha.');
+      return;
+    }
+    this.currentPassword = '';
+    this.newPassword = '';
+    this.feedback.set('Senha atualizada com sucesso!');
+  }
+
+  logout() {
+    this.editOpen.set(false);
+    this.feedback.set('');
+    this.auth.logout();
+  }
 }
 
 /**

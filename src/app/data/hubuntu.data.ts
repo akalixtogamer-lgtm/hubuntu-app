@@ -11,6 +11,11 @@ export interface MapPoint {
   y: number;
 }
 
+export interface GeoCoords {
+  lng: number;
+  lat: number;
+}
+
 export interface Place {
   id: string;
   name: string;
@@ -29,6 +34,7 @@ export interface Place {
   reviewCount: number;
   distanceMeters: number;
   mapPos: MapPoint;
+  coords: GeoCoords;
   featuredLabel?: boolean;
   artworkSeed: number;
   galleryCount: number;
@@ -38,6 +44,9 @@ export interface WalkingRoute {
   origin: MapPoint;
   destination: MapPoint;
   polyline: MapPoint[];
+  originCoords: GeoCoords;
+  destinationCoords: GeoCoords;
+  geoPolyline: [number, number][];
   distanceMeters: number;
   durationMinutes: number;
   etaLabel: string;
@@ -90,6 +99,7 @@ export const FILTER_META: Record<FilterId, { id: FilterId; label: string }> = {
 };
 
 export const DEFAULT_USER_POINT: MapPoint = { x: 0.62, y: 0.42 };
+export const DEFAULT_USER_COORDS: GeoCoords = { lng: -43.1858, lat: -22.8973 };
 
 export const RECENT_SEARCHES = ['Pedra do Sal', 'Cais do Valongo', 'Casa Omolokum'];
 
@@ -111,6 +121,7 @@ export const PLACES: Place[] = [
     reviewCount: 142,
     distanceMeters: 160,
     mapPos: { x: 0.56, y: 0.62 },
+    coords: { lng: -43.1856, lat: -22.8984 },
     featuredLabel: true,
     artworkSeed: 1,
     galleryCount: 6,
@@ -132,6 +143,7 @@ export const PLACES: Place[] = [
     reviewCount: 618,
     distanceMeters: 90,
     mapPos: { x: 0.66, y: 0.49 },
+    coords: { lng: -43.1853, lat: -22.8979 },
     featuredLabel: true,
     artworkSeed: 2,
     galleryCount: 8,
@@ -152,6 +164,7 @@ export const PLACES: Place[] = [
     reviewCount: 510,
     distanceMeters: 280,
     mapPos: { x: 0.5, y: 0.27 },
+    coords: { lng: -43.1874, lat: -22.8970 },
     featuredLabel: true,
     artworkSeed: 3,
     galleryCount: 8,
@@ -172,6 +185,7 @@ export const PLACES: Place[] = [
     reviewCount: 289,
     distanceMeters: 210,
     mapPos: { x: 0.72, y: 0.37 },
+    coords: { lng: -43.1844, lat: -22.8973 },
     featuredLabel: true,
     artworkSeed: 4,
     galleryCount: 5,
@@ -194,6 +208,7 @@ export const PLACES: Place[] = [
     reviewCount: 334,
     distanceMeters: 420,
     mapPos: { x: 0.25, y: 0.48 },
+    coords: { lng: -43.1924, lat: -22.8965 },
     featuredLabel: true,
     artworkSeed: 5,
     galleryCount: 7,
@@ -216,6 +231,7 @@ export const PLACES: Place[] = [
     reviewCount: 412,
     distanceMeters: 370,
     mapPos: { x: 0.34, y: 0.66 },
+    coords: { lng: -43.1904, lat: -22.8966 },
     featuredLabel: true,
     artworkSeed: 6,
     galleryCount: 6,
@@ -239,6 +255,7 @@ export const PLACES: Place[] = [
     reviewCount: 128,
     distanceMeters: 250,
     mapPos: { x: 0.61, y: 0.44 },
+    coords: { lng: -43.1851, lat: -22.8966 },
     artworkSeed: 7,
     galleryCount: 8,
   },
@@ -259,6 +276,7 @@ export const PLACES: Place[] = [
     reviewCount: 274,
     distanceMeters: 230,
     mapPos: { x: 0.44, y: 0.54 },
+    coords: { lng: -43.1842, lat: -22.8976 },
     artworkSeed: 8,
     galleryCount: 5,
   },
@@ -279,6 +297,7 @@ export const PLACES: Place[] = [
     reviewCount: 198,
     distanceMeters: 310,
     mapPos: { x: 0.4, y: 0.36 },
+    coords: { lng: -43.1839, lat: -22.8969 },
     artworkSeed: 9,
     galleryCount: 4,
   },
@@ -300,6 +319,7 @@ export const PLACES: Place[] = [
     reviewCount: 93,
     distanceMeters: 290,
     mapPos: { x: 0.37, y: 0.55 },
+    coords: { lng: -43.1862, lat: -22.8963 },
     artworkSeed: 12,
     galleryCount: 6,
   },
@@ -320,6 +340,7 @@ export const PLACES: Place[] = [
     reviewCount: 156,
     distanceMeters: 440,
     mapPos: { x: 0.69, y: 0.7 },
+    coords: { lng: -43.1932, lat: -22.8957 },
     artworkSeed: 13,
     galleryCount: 5,
   },
@@ -341,6 +362,7 @@ export const PLACES: Place[] = [
     reviewCount: 245,
     distanceMeters: 340,
     mapPos: { x: 0.58, y: 0.34 },
+    coords: { lng: -43.1878, lat: -22.8989 },
     artworkSeed: 14,
     galleryCount: 7,
   },
@@ -427,14 +449,47 @@ export function filterPlaces(
     : list;
 }
 
-export function computeWalkingRoute(origin: MapPoint, destination: MapPoint): WalkingRoute {
+function haversineMeters(a: GeoCoords, b: GeoCoords): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const s =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s)));
+}
+
+export function computeWalkingRoute(
+  origin: MapPoint,
+  destination: MapPoint,
+  originCoords: GeoCoords = DEFAULT_USER_COORDS,
+  destinationCoords: GeoCoords = { lng: -43.1853, lat: -22.8979 }
+): WalkingRoute {
   const midX = Number(((origin.x + destination.x) / 2).toFixed(4));
   const polyline: MapPoint[] = [origin, { x: midX, y: origin.y }, { x: midX, y: destination.y }, destination];
-  let len = 0;
-  for (let i = 1; i < polyline.length; i++) {
-    len += Math.hypot(polyline[i].x - polyline[i - 1].x, polyline[i].y - polyline[i - 1].y);
-  }
-  const distanceMeters = Math.max(60, Math.round(len * 1100));
+
+  // Traçado urbano suave (L-shaped seguindo a malha viária da Saúde/Gamboa)
+  const midLng = Number(((originCoords.lng + destinationCoords.lng) / 2).toFixed(6));
+  const geoPolyline: [number, number][] = [
+    [originCoords.lng, originCoords.lat],
+    [midLng, originCoords.lat],
+    [midLng, destinationCoords.lat],
+    [destinationCoords.lng, destinationCoords.lat],
+  ];
+
+  const straightMeters = haversineMeters(originCoords, destinationCoords);
+  const distanceMeters = Math.max(60, Math.round(straightMeters * 1.28));
   const durationMinutes = Math.max(1, Math.round(distanceMeters / 75));
-  return { origin, destination, polyline, distanceMeters, durationMinutes, etaLabel: `${durationMinutes} min a pé` };
+  return {
+    origin,
+    destination,
+    polyline,
+    originCoords,
+    destinationCoords,
+    geoPolyline,
+    distanceMeters,
+    durationMinutes,
+    etaLabel: `${durationMinutes} min a pé`,
+  };
 }

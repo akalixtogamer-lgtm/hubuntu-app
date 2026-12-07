@@ -47,3 +47,15 @@
   background: #2c241f !important;
   border: 1px solid #40362f !important;
 }
+.maplibregl-canvas:focus {
+  outline: none;
+}
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  margin: 0 16px 16px 0 !important;
+  background: rgba(252, 250, 247, 0.78) !important;
+  backdrop-filter: blur(8px);
+}
+.dark .maplibregl-ctrl-attrib.maplibregl-compact {
+  background: rgba(33, 27, 23, 0.78) !important;
+  color: #f5f0e9 !important;
+}

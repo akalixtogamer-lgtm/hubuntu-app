@@ -2,6 +2,7 @@ import { CommonModule } from '@angular/common';
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { DesktopShellComponent } from './components/desktop-shell.component';
 import { MobileShellComponent } from './components/mobile-shell.component';
+import { AuthService } from './state/auth.service';
 import { HubuntuStore } from './state/hubuntu.store';
 
 @Component({
@@ -110,19 +111,29 @@ import { HubuntuStore } from './state/hubuntu.store';
             </div>
 
             <div class="space-y-3">
+              @if (auth.currentUser(); as user) {
+                <button
+                  type="button"
+                  (click)="store.stage.set('app')"
+                  class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+                >
+                  Continuar como {{ user.name }}
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="openAuthFromWelcome()"
+                  class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+                >
+                  Criar perfil ou entrar
+                </button>
+              }
               <button
                 type="button"
                 (click)="store.stage.set('permission')"
-                class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
-              >
-                Começar exploração
-              </button>
-              <button
-                type="button"
-                (click)="store.stage.set('app')"
                 class="min-h-[48px] w-full rounded-full border border-warm-200 px-6 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:text-warm-50"
               >
-                Ir direto para o mapa
+                Explorar o mapa agora
               </button>
             </div>
           </div>
@@ -153,7 +164,7 @@ import { HubuntuStore } from './state/hubuntu.store';
           <div class="space-y-3">
             <button
               type="button"
-              (click)="store.stage.set('app')"
+              (click)="allowLocation()"
               class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
             >
               Permitir localização
@@ -205,7 +216,18 @@ import { HubuntuStore } from './state/hubuntu.store';
 })
 export class AppComponent implements OnInit, OnDestroy {
   readonly store = inject(HubuntuStore);
+  readonly auth = inject(AuthService);
   private splashTimer: ReturnType<typeof setTimeout> | null = null;
+
+  openAuthFromWelcome() {
+    this.store.overlay.set('perfil');
+    this.store.stage.set('app');
+  }
+
+  allowLocation() {
+    this.store.requestGeolocation();
+    this.store.stage.set('app');
+  }
 
   ngOnInit() {
     this.splashTimer = setTimeout(() => {
