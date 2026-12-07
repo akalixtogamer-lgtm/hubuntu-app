@@ -15,9 +15,10 @@ import { AuthPanelComponent } from './auth-panel.component';
   selector: 'app-tour-detail-panel',
   standalone: true,
   imports: [CommonModule],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-full flex-col bg-white dark:bg-warm-950">
-      <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
+    <div class="flex h-full min-h-0 w-full flex-col bg-white dark:bg-warm-950">
+      <div class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 px-4 pb-3 dark:border-warm-800">
         <div>
           <p class="text-xs font-semibold uppercase tracking-wider text-brand-700 dark:text-brand-400">
             Roteiro a pé
@@ -36,7 +37,7 @@ import { AuthPanelComponent } from './auth-panel.component';
         </button>
       </div>
 
-      <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+      <div class="pb-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <div class="space-y-3 rounded-2xl border border-warm-200 bg-warm-100 p-4 dark:border-warm-800 dark:bg-warm-900">
           <p class="font-literata text-base leading-6 text-warm-700 dark:text-warm-300">
             {{ tour().subtitle }}
@@ -217,9 +218,10 @@ export class TourDetailPanelComponent {
   selector: 'app-perfil-panel',
   standalone: true,
   imports: [CommonModule, FormsModule, AuthPanelComponent],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-full flex-col bg-white dark:bg-warm-950">
-      <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
+    <div class="flex h-full min-h-0 w-full flex-col bg-white dark:bg-warm-950">
+      <div class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 px-4 pb-3 dark:border-warm-800">
         <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
           {{ auth.isAuthenticated() ? 'Meu Perfil' : 'Conta hubuntu' }}
         </h2>
@@ -234,12 +236,12 @@ export class TourDetailPanelComponent {
       </div>
 
       @if (!auth.isAuthenticated()) {
-        <div class="flex-1 overflow-hidden">
+        <div class="min-h-0 flex-1 overflow-hidden">
           <app-auth-panel [showHeader]="false" />
         </div>
       } @else {
         @if (auth.currentUser(); as user) {
-          <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+          <div class="pb-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
             @if (feedback()) {
               <div class="flex items-center justify-between gap-3 rounded-2xl border border-[#3B6F4E]/30 bg-[#3B6F4E]/10 px-4 py-3 text-xs font-semibold text-[#3B6F4E] dark:text-[#7ED19D]">
                 <span>{{ feedback() }}</span>
@@ -337,7 +339,7 @@ export class TourDetailPanelComponent {
                       <button
                         type="button"
                         (click)="editRole = 'explorador'"
-                        class="min-h-[48px] rounded-2xl border px-3 text-xs font-semibold"
+                        class="min-h-[48px] rounded-2xl border px-2 py-2 text-center text-xs font-semibold leading-tight"
                         [class]="editRole === 'explorador' ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000' : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50'"
                       >
                         Explorador(a)
@@ -345,10 +347,10 @@ export class TourDetailPanelComponent {
                       <button
                         type="button"
                         (click)="editRole = 'empreendedor'"
-                        class="min-h-[48px] rounded-2xl border px-3 text-xs font-semibold"
+                        class="min-h-[48px] rounded-2xl border px-2 py-2 text-center text-xs font-semibold leading-tight"
                         [class]="editRole === 'empreendedor' ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000' : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50'"
                       >
-                        Afroempreendedor(a)
+                        Empreendedor(a)
                       </button>
                     </div>
                     <div class="space-y-1">
@@ -627,9 +629,10 @@ export class PerfilPanelComponent {
   selector: 'app-menu-panel',
   standalone: true,
   imports: [CommonModule],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-full flex-col bg-white dark:bg-warm-950">
-      <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
+    <div class="flex h-full min-h-0 w-full flex-col bg-white dark:bg-warm-950">
+      <div class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 px-4 pb-3 dark:border-warm-800">
         <span class="font-sora text-lg font-extrabold tracking-[-0.03em] text-warm-1000 dark:text-warm-150">
           hubuntu
         </span>
@@ -643,7 +646,7 @@ export class PerfilPanelComponent {
         </button>
       </div>
 
-      <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+      <div class="pb-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <!-- Preferências & Acessibilidade -->
         <section class="space-y-3">
           <h3 class="font-sora text-base font-semibold text-warm-1000 dark:text-warm-50">
@@ -746,9 +749,10 @@ export class MenuPanelComponent {
   selector: 'app-colaborar-panel',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-full flex-col bg-white dark:bg-warm-950">
-      <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
+    <div class="flex h-full min-h-0 w-full flex-col bg-white dark:bg-warm-950">
+      <div class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 px-4 pb-3 dark:border-warm-800">
         <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
           Colaborar com o mapa
         </h2>
@@ -762,7 +766,7 @@ export class MenuPanelComponent {
         </button>
       </div>
 
-      <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+      <div class="pb-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
         @if (submitted()) {
           <div class="space-y-4 rounded-2xl border border-[#3B6F4E]/40 bg-[#3B6F4E]/10 p-6 text-center">
             <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#3B6F4E] text-xl font-bold text-white">

@@ -9,12 +9,13 @@ import { HubuntuStore } from './state/hubuntu.store';
   selector: 'app-root',
   standalone: true,
   imports: [CommonModule, MobileShellComponent, DesktopShellComponent],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <!-- 1. SPLASH (Terracota oficial #D2491F, símbolo Abraço+Pin, wordmark lowercase hubuntu) -->
+    <!-- 1. SPLASH -->
     @if (store.stage() === 'splash') {
       <div
         (click)="store.stage.set('welcome')"
-        class="flex h-screen w-screen cursor-pointer flex-col items-center justify-center gap-6 bg-brand-600 p-6 text-center text-warm-150"
+        class="app-viewport flex cursor-pointer flex-col items-center justify-center gap-6 bg-brand-600 p-6 text-center text-warm-150"
       >
         <div class="flex h-24 w-24 items-center justify-center rounded-[28px] bg-warm-150 shadow-2xl">
           <svg width="56" height="56" viewBox="0 0 80 80" fill="none" aria-hidden="true">
@@ -43,33 +44,33 @@ import { HubuntuStore } from './state/hubuntu.store';
       </div>
     }
 
-    <!-- 2. BOAS-VINDAS RESPONSIVO (Mobile full-bleed / Desktop editorial split card em Grid 8pt) -->
+    <!-- 2. BOAS-VINDAS (Mobile nativo com rolagem segura / Desktop split card centralizado) -->
     @if (store.stage() === 'welcome') {
-      <div class="flex min-h-screen w-screen items-center justify-center bg-warm-100 p-4 dark:bg-warm-950 lg:p-12">
-        <div class="grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-warm-200 bg-white shadow-2xl dark:border-warm-800 dark:bg-warm-900 lg:grid-cols-2">
+      <div class="app-viewport overflow-y-auto bg-warm-50 dark:bg-warm-950 lg:flex lg:items-center lg:justify-center lg:bg-warm-100 lg:p-12">
+        <div class="mx-auto flex min-h-full w-full max-w-5xl flex-col bg-white dark:bg-warm-900 lg:min-h-0 lg:grid lg:grid-cols-2 lg:overflow-hidden lg:rounded-[28px] lg:border lg:border-warm-200 lg:shadow-2xl lg:dark:border-warm-800">
           <!-- Visual 3D da Pequena África -->
-          <div class="relative h-64 w-full bg-warm-950 lg:h-auto lg:min-h-[560px]">
+          <div class="relative h-56 w-full shrink-0 bg-warm-950 sm:h-64 lg:h-auto lg:min-h-[540px]">
             <img
               src="pequena-africa-3d.jpg"
-              alt="Mapa 3D ilustrado da Pequena África"
+              alt="Mapa ilustrado da Pequena África"
               class="h-full w-full object-cover"
             />
-            <div class="absolute inset-0 bg-gradient-to-t from-[#1C1512]/80 via-[#1C1512]/20 to-transparent"></div>
-            <div class="absolute bottom-6 left-6 right-6 space-y-2 text-warm-150">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#1C1512]/85 via-[#1C1512]/25 to-transparent"></div>
+            <div class="absolute bottom-4 left-4 right-4 space-y-2 text-warm-150 lg:bottom-6 lg:left-6 lg:right-6">
               <span class="inline-block rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white">
                 Saúde · Gamboa · Santo Cristo
               </span>
-              <p class="font-sora text-xl font-bold leading-7">
+              <p class="font-sora text-lg font-bold leading-6 lg:text-xl lg:leading-7">
                 Caminhe por séculos de história viva no Rio de Janeiro.
               </p>
             </div>
           </div>
 
-          <!-- Conteúdo Editorial (p-6 / lg:p-12, gap-6, botões 48px) -->
-          <div class="flex flex-col justify-between space-y-8 p-6 lg:p-12">
-            <div class="space-y-6">
+          <!-- Conteúdo Editorial (p-4/p-6/lg:p-12, gap-6, CTAs 48px sem corte) -->
+          <div class="pb-safe flex flex-1 flex-col justify-between gap-6 p-6 lg:p-12">
+            <div class="space-y-4 lg:space-y-6">
               <div class="flex items-center gap-3">
-                <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600">
+                <div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600">
                   <svg width="28" height="28" viewBox="0 0 80 80" fill="none" aria-hidden="true">
                     <path
                       d="M40 10C24.536 10 12 22.536 12 38C12 56.5 34.4 69.2 38.7 71.5C39.5 71.9 40.5 71.9 41.3 71.5C45.6 69.2 68 56.5 68 38C68 22.536 55.464 10 40 10Z"
@@ -89,11 +90,11 @@ import { HubuntuStore } from './state/hubuntu.store';
                 </span>
               </div>
 
-              <div class="space-y-3">
-                <h1 class="font-sora text-3xl font-bold leading-tight text-warm-1000 dark:text-warm-50">
+              <div class="space-y-2">
+                <h1 class="font-sora text-2xl font-bold leading-tight text-warm-1000 dark:text-warm-50 lg:text-3xl">
                   Explore a Pequena África em mapa 3D e 2D
                 </h1>
-                <p class="font-literata text-base leading-7 text-warm-700 dark:text-warm-300">
+                <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300 lg:text-base lg:leading-7">
                   Descubra marcos históricos, restaurantes de axé, ateliês afroempreendedores, roteiros a pé e eventos da comunidade em um guia construído junto com o território.
                 </p>
               </div>
@@ -104,18 +105,18 @@ import { HubuntuStore } from './state/hubuntu.store';
                   <p class="text-xs font-medium text-warm-700 dark:text-warm-300">Pontos curados</p>
                 </div>
                 <div class="rounded-2xl bg-warm-100 p-4 dark:bg-warm-950">
-                  <p class="font-sora text-lg font-bold text-brand-700 dark:text-brand-400">8pt Grid</p>
-                  <p class="text-xs font-medium text-warm-700 dark:text-warm-300">Mobile & Desktop</p>
+                  <p class="font-sora text-lg font-bold text-brand-700 dark:text-brand-400">3D & 2D</p>
+                  <p class="text-xs font-medium text-warm-700 dark:text-warm-300">Ruas reais</p>
                 </div>
               </div>
             </div>
 
-            <div class="space-y-3">
+            <div class="space-y-3 pt-2">
               @if (auth.currentUser(); as user) {
                 <button
                   type="button"
                   (click)="store.stage.set('app')"
-                  class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+                  class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 py-3 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
                 >
                   Continuar como {{ user.name }}
                 </button>
@@ -123,7 +124,7 @@ import { HubuntuStore } from './state/hubuntu.store';
                 <button
                   type="button"
                   (click)="openAuthFromWelcome()"
-                  class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+                  class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 py-3 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
                 >
                   Criar perfil ou entrar
                 </button>
@@ -131,7 +132,7 @@ import { HubuntuStore } from './state/hubuntu.store';
               <button
                 type="button"
                 (click)="store.stage.set('permission')"
-                class="min-h-[48px] w-full rounded-full border border-warm-200 px-6 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:text-warm-50"
+                class="min-h-[48px] w-full rounded-full border border-warm-200 px-6 py-3 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:text-warm-50"
               >
                 Explorar o mapa agora
               </button>
@@ -141,10 +142,10 @@ import { HubuntuStore } from './state/hubuntu.store';
       </div>
     }
 
-    <!-- 3. PERMISSÃO DE LOCALIZAÇÃO (Grid 8pt) -->
+    <!-- 3. PERMISSÃO DE LOCALIZAÇÃO (Centralizada e rolável em telas pequenas) -->
     @if (store.stage() === 'permission') {
-      <div class="flex min-h-screen w-screen items-center justify-center bg-warm-100 p-4 dark:bg-warm-950">
-        <div class="w-full max-w-md space-y-6 rounded-[28px] border border-warm-200 bg-white p-6 shadow-2xl dark:border-warm-800 dark:bg-warm-900 sm:p-8">
+      <div class="app-viewport flex items-center justify-center overflow-y-auto bg-warm-100 p-4 dark:bg-warm-950">
+        <div class="my-auto w-full max-w-md space-y-6 rounded-[28px] border border-warm-200 bg-white p-6 shadow-2xl dark:border-warm-800 dark:bg-warm-900 sm:p-8">
           <div class="flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-700 dark:bg-brand-600/25 dark:text-brand-400">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -165,14 +166,14 @@ import { HubuntuStore } from './state/hubuntu.store';
             <button
               type="button"
               (click)="allowLocation()"
-              class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+              class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 py-3 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
             >
               Permitir localização
             </button>
             <button
               type="button"
               (click)="store.stage.set('app')"
-              class="min-h-[48px] w-full rounded-full border border-warm-200 px-6 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:text-warm-50"
+              class="min-h-[48px] w-full rounded-full border border-warm-200 px-6 py-3 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:text-warm-50"
             >
               Agora não · explorar mesmo assim
             </button>
@@ -181,13 +182,13 @@ import { HubuntuStore } from './state/hubuntu.store';
       </div>
     }
 
-    <!-- 4. APLICATIVO PRINCIPAL (Mobile < 1024px | Desktop Split-Screen >= 1024px | Prévia Mobile 393px) -->
+    <!-- 4. APLICATIVO PRINCIPAL (Mobile < 1024px | Desktop >= 1024px | Prévia Mobile segura) -->
     @if (store.stage() === 'app') {
       @if (store.forceMobilePreview()) {
-        <div class="flex min-h-screen w-screen flex-col items-center justify-center gap-6 bg-warm-200 p-6 dark:bg-[#14100E]">
-          <div class="flex flex-wrap items-center justify-center gap-4">
+        <div class="app-viewport flex flex-col items-center justify-center gap-4 overflow-hidden bg-warm-200 p-4 dark:bg-[#14100E]">
+          <div class="flex shrink-0 flex-wrap items-center justify-center gap-3">
             <span class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-warm-1000 shadow-sm dark:bg-warm-900 dark:text-warm-50">
-              Prévia Mobile · 393 × 852 · Grid 8pt
+              Prévia Mobile · 393 × 812 · Grid 8pt
             </span>
             <button
               type="button"
@@ -197,17 +198,17 @@ import { HubuntuStore } from './state/hubuntu.store';
               ← Voltar para Desktop
             </button>
           </div>
-          <div class="h-[852px] max-h-[82vh] w-[393px] max-w-full overflow-hidden rounded-[40px] border-8 border-warm-1000 bg-warm-50 shadow-2xl dark:border-warm-800">
+          <div class="relative h-[min(812px,calc(100dvh-96px))] w-[min(393px,calc(100vw-32px))] shrink-0 overflow-hidden rounded-[40px] border-8 border-warm-1000 bg-warm-50 shadow-2xl dark:border-warm-800">
             <app-mobile-shell />
           </div>
         </div>
       } @else {
         <!-- Desktop Split-Screen (≥ 1024px) -->
-        <div class="hidden h-screen w-screen lg:flex">
+        <div class="app-viewport hidden overflow-hidden lg:flex">
           <app-desktop-shell />
         </div>
         <!-- Mobile Nativo (< 1024px) -->
-        <div class="h-screen w-screen lg:hidden">
+        <div class="app-viewport flex overflow-hidden lg:hidden">
           <app-mobile-shell />
         </div>
       }

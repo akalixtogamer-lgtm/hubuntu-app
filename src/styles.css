@@ -2,6 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body,
+app-root {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-viewport {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.pt-safe {
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.top-safe {
+  top: max(16px, env(safe-area-inset-top));
+}
+
+.bottom-safe {
+  bottom: max(16px, env(safe-area-inset-bottom));
+}
+
+.bottom-above-dock {
+  bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.pb-dock-safe {
+  padding-bottom: calc(104px + env(safe-area-inset-bottom));
+}
+
 @keyframes routeDraw {
   from { stroke-dashoffset: 900; }
   to { stroke-dashoffset: 0; }
@@ -19,23 +62,23 @@
 }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .glass-regular {
-  background: rgba(252, 250, 247, 0.8);
+  background: rgba(252, 250, 247, 0.86);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.72);
 }
 .dark .glass-regular {
-  background: rgba(33, 27, 23, 0.82);
+  background: rgba(33, 27, 23, 0.86);
   border: 1px solid rgba(245, 240, 233, 0.16);
 }
 .glass-clear {
-  background: rgba(252, 250, 247, 0.62);
+  background: rgba(252, 250, 247, 0.72);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.65);
 }
 .dark .glass-clear {
-  background: rgba(33, 27, 23, 0.66);
+  background: rgba(33, 27, 23, 0.74);
   border: 1px solid rgba(245, 240, 233, 0.16);
 }
 .glass-reduced {
@@ -58,4 +101,9 @@
 .dark .maplibregl-ctrl-attrib.maplibregl-compact {
   background: rgba(33, 27, 23, 0.78) !important;
   color: #f5f0e9 !important;
+}
+@media (max-width: 1023px) {
+  .maplibregl-ctrl-bottom-right {
+    display: none !important;
+  }
 }

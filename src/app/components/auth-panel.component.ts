@@ -11,10 +11,11 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
   selector: 'app-auth-panel',
   standalone: true,
   imports: [CommonModule, FormsModule],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-full flex-col bg-white dark:bg-warm-950">
+    <div class="flex h-full min-h-0 w-full flex-col bg-white dark:bg-warm-950">
       @if (showHeader()) {
-        <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
+        <div class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 px-4 pb-3 dark:border-warm-800">
           <span class="font-sora text-base font-extrabold tracking-[-0.03em] text-warm-1000 dark:text-warm-150">
             hubuntu · Conta
           </span>
@@ -29,7 +30,7 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
         </div>
       }
 
-      <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+      <div class="pb-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <div class="space-y-2">
           <h2 class="font-sora text-xl font-bold text-warm-1000 dark:text-warm-50">
             {{ mode() === 'login' ? 'Entrar no hubuntu' : 'Criar seu perfil' }}
@@ -112,9 +113,14 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
                 <button
                   type="button"
                   (click)="showPassword.set(!showPassword())"
-                  class="absolute right-1 flex h-12 w-12 items-center justify-center rounded-xl text-xs font-semibold text-warm-700 dark:text-warm-300"
+                  [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                  class="absolute right-1 flex h-12 w-12 items-center justify-center rounded-xl text-warm-700 dark:text-warm-300"
                 >
-                  {{ showPassword() ? 'Ocultar' : 'Ver' }}
+                  @if (showPassword()) {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  } @else {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  }
                 </button>
               </div>
             </div>
@@ -137,7 +143,7 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
             <button
               type="button"
               (click)="onDemoLogin()"
-              class="min-h-[48px] w-full rounded-full border border-warm-200 bg-warm-100 px-4 text-xs font-semibold text-warm-1000 transition hover:border-brand-600 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
+              class="min-h-[48px] w-full rounded-full border border-warm-200 bg-warm-100 px-4 py-3 text-center text-xs font-semibold leading-snug text-warm-1000 transition hover:border-brand-600 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
             >
               Entrar com conta demo (Carla · carla&#64;hubuntu.rio)
             </button>
@@ -232,7 +238,7 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
                 <button
                   type="button"
                   (click)="regRole = 'explorador'"
-                  class="min-h-[48px] rounded-2xl border px-3 text-xs font-semibold transition"
+                  class="min-h-[48px] rounded-2xl border px-2 py-2 text-center text-xs font-semibold leading-tight transition"
                   [class]="
                     regRole === 'explorador'
                       ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000'
@@ -244,14 +250,14 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
                 <button
                   type="button"
                   (click)="regRole = 'empreendedor'"
-                  class="min-h-[48px] rounded-2xl border px-3 text-xs font-semibold transition"
+                  class="min-h-[48px] rounded-2xl border px-2 py-2 text-center text-xs font-semibold leading-tight transition"
                   [class]="
                     regRole === 'empreendedor'
                       ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000'
                       : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50'
                   "
                 >
-                  Afroempreendedor(a)
+                  Empreendedor(a)
                 </button>
               </div>
             </div>
@@ -287,9 +293,14 @@ import { AuthService, processAvatarFile, UserRole } from '../state/auth.service'
                 <button
                   type="button"
                   (click)="showPassword.set(!showPassword())"
-                  class="absolute right-1 flex h-12 w-12 items-center justify-center rounded-xl text-xs font-semibold text-warm-700 dark:text-warm-300"
+                  [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
+                  class="absolute right-1 flex h-12 w-12 items-center justify-center rounded-xl text-warm-700 dark:text-warm-300"
                 >
-                  {{ showPassword() ? 'Ocultar' : 'Ver' }}
+                  @if (showPassword()) {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  } @else {
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  }
                 </button>
               </div>
               @if (regPassword().length > 0) {

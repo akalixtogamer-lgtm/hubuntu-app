@@ -53,6 +53,7 @@ function createRasterStyle(isDark: boolean): maplibregl.StyleSpecification {
   selector: 'app-map-canvas',
   standalone: true,
   imports: [CommonModule],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
     <div class="relative h-full w-full overflow-hidden bg-[#EDE6D9] dark:bg-[#1E1916]">
       <!-- Canvas WebGL contínuo do MapLibre -->
@@ -67,69 +68,71 @@ function createRasterStyle(isDark: boolean): maplibregl.StyleSpecification {
         </div>
       }
 
-      <!-- Cápsula lateral Glass (48x48px exatos, margem 16px da borda) -->
-      <div
-        [class]="'absolute right-4 z-30 flex flex-col items-center rounded-full p-1 shadow-lg ' + store.glassClear()"
-        [style.top.px]="controlsTopOffset()"
-      >
-        <button
-          type="button"
-          (click)="recenterOnUser()"
-          title="Centralizar na minha localização"
-          aria-label="Centralizar na minha localização"
-          class="flex h-12 w-12 items-center justify-center rounded-full text-warm-1000 transition hover:bg-black/5 dark:text-warm-50 dark:hover:bg-white/10"
+      <!-- Cápsula lateral Glass (40px compacto no mobile p/ não colidir com cards, 48px no desktop; margem 16px) -->
+      @if (!hideControls()) {
+        <div
+          [class]="'absolute right-4 z-30 flex flex-col items-center rounded-full p-1 shadow-lg ' + store.glassClear()"
+          [style.top.px]="controlsTopOffset()"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-          </svg>
-        </button>
-        <div class="h-px w-6 bg-warm-200 dark:bg-warm-800"></div>
-        <button
-          type="button"
-          (click)="zoomIn()"
-          title="Aproximar mapa"
-          aria-label="Aproximar mapa"
-          class="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-warm-1000 transition hover:bg-black/5 dark:text-warm-50 dark:hover:bg-white/10"
-        >
-          +
-        </button>
-        <div class="h-px w-6 bg-warm-200 dark:bg-warm-800"></div>
-        <button
-          type="button"
-          (click)="zoomOut()"
-          title="Afastar mapa"
-          aria-label="Afastar mapa"
-          class="flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold text-warm-1000 transition hover:bg-black/5 dark:text-warm-50 dark:hover:bg-white/10"
-        >
-          −
-        </button>
-        <div class="h-px w-6 bg-warm-200 dark:bg-warm-800"></div>
-        <button
-          type="button"
-          (click)="togglePitchMode()"
-          [title]="store.mapMode() === '3d' ? 'Mudar para visão 2D' : 'Mudar para visão 3D'"
-          aria-label="Alternar 3D e 2D"
-          class="flex h-12 w-12 items-center justify-center rounded-full text-xs font-bold text-brand-700 transition hover:bg-black/5 dark:text-brand-400 dark:hover:bg-white/10"
-        >
-          {{ store.mapMode() === '3d' ? '2D' : '3D' }}
-        </button>
-        <div class="h-px w-6 bg-warm-200 dark:bg-warm-800"></div>
-        <button
-          type="button"
-          (click)="store.isOffline.set(!store.isOffline())"
-          title="Alternar modo offline"
-          aria-label="Alternar modo offline"
-          class="flex h-12 w-12 items-center justify-center rounded-full transition hover:bg-black/5 dark:hover:bg-white/10"
-          [class]="store.isOffline() ? 'text-brand-700 dark:text-brand-400' : 'text-warm-1000 dark:text-warm-50'"
-        >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <polygon points="12 2 2 7 12 12 22 7 12 2" />
-            <polyline points="2 17 12 22 22 17" />
-            <polyline points="2 12 12 17 22 12" />
-          </svg>
-        </button>
-      </div>
+          <button
+            type="button"
+            (click)="recenterOnUser()"
+            title="Centralizar na minha localização"
+            aria-label="Centralizar na minha localização"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-warm-1000 transition hover:bg-black/5 lg:h-12 lg:w-12 dark:text-warm-50 dark:hover:bg-white/10"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            </svg>
+          </button>
+          <div class="h-px w-5 bg-warm-200 lg:w-6 dark:bg-warm-800"></div>
+          <button
+            type="button"
+            (click)="zoomIn()"
+            title="Aproximar mapa"
+            aria-label="Aproximar mapa"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-base font-semibold text-warm-1000 transition hover:bg-black/5 lg:h-12 lg:w-12 lg:text-lg dark:text-warm-50 dark:hover:bg-white/10"
+          >
+            +
+          </button>
+          <div class="h-px w-5 bg-warm-200 lg:w-6 dark:bg-warm-800"></div>
+          <button
+            type="button"
+            (click)="zoomOut()"
+            title="Afastar mapa"
+            aria-label="Afastar mapa"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-base font-semibold text-warm-1000 transition hover:bg-black/5 lg:h-12 lg:w-12 lg:text-lg dark:text-warm-50 dark:hover:bg-white/10"
+          >
+            −
+          </button>
+          <div class="h-px w-5 bg-warm-200 lg:w-6 dark:bg-warm-800"></div>
+          <button
+            type="button"
+            (click)="togglePitchMode()"
+            [title]="store.mapMode() === '3d' ? 'Mudar para visão 2D' : 'Mudar para visão 3D'"
+            aria-label="Alternar 3D e 2D"
+            class="flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold text-brand-700 transition hover:bg-black/5 lg:h-12 lg:w-12 dark:text-brand-400 dark:hover:bg-white/10"
+          >
+            {{ store.mapMode() === '3d' ? '2D' : '3D' }}
+          </button>
+          <div class="h-px w-5 bg-warm-200 lg:w-6 dark:bg-warm-800"></div>
+          <button
+            type="button"
+            (click)="store.isOffline.set(!store.isOffline())"
+            title="Alternar modo offline"
+            aria-label="Alternar modo offline"
+            class="flex h-10 w-10 items-center justify-center rounded-full transition hover:bg-black/5 lg:h-12 lg:w-12 dark:hover:bg-white/10"
+            [class]="store.isOffline() ? 'text-brand-700 dark:text-brand-400' : 'text-warm-1000 dark:text-warm-50'"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <polygon points="12 2 2 7 12 12 22 7 12 2" />
+              <polyline points="2 17 12 22 22 17" />
+              <polyline points="2 12 12 17 22 12" />
+            </svg>
+          </button>
+        </div>
+      }
 
       <!-- Legenda de Categorias no Desktop (margem 16px, espaçamento 8pt) -->
       @if (showLegend()) {
@@ -156,6 +159,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
 
   controlsTopOffset = input<number>(136);
   showLegend = input<boolean>(false);
+  hideControls = input<boolean>(false);
 
   @ViewChild('mapHost', { static: true }) mapHost!: ElementRef<HTMLDivElement>;
 

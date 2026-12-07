@@ -12,9 +12,10 @@ import { HubuntuStore } from '../state/hubuntu.store';
   selector: 'app-place-detail',
   standalone: true,
   imports: [CommonModule],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-full flex-col bg-white dark:bg-warm-950">
-      <div class="flex items-center justify-between border-b border-warm-200 px-4 py-3 dark:border-warm-800">
+    <div class="flex h-full min-h-0 w-full flex-col bg-white dark:bg-warm-950">
+      <div class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 px-4 pb-3 dark:border-warm-800">
         <span class="font-sora text-sm font-semibold text-warm-700 dark:text-warm-300">
           Ficha do lugar
         </span>
@@ -28,7 +29,7 @@ import { HubuntuStore } from '../state/hubuntu.store';
         </button>
       </div>
 
-      <div class="flex-1 space-y-6 overflow-y-auto p-4 sm:p-6">
+      <div class="pb-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
         <!-- Capa 16:9 com raio 16px -->
         <div
           class="relative h-48 w-full overflow-hidden rounded-2xl"
@@ -81,48 +82,51 @@ import { HubuntuStore } from '../state/hubuntu.store';
           </p>
         </div>
 
-        <!-- CTAs principais (altura mínima 48px, gap 12px) -->
+        <!-- CTAs principais (altura mínima 48px, texto sem corte em telas estreitas) -->
         <div class="grid grid-cols-2 gap-3">
           <button
             type="button"
             (click)="store.startRouteTo(place().id)"
-            class="min-h-[48px] rounded-full bg-brand-700 px-4 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
+            class="flex min-h-[48px] items-center justify-center rounded-full bg-brand-700 px-3 py-2 text-center text-sm font-semibold leading-tight text-white transition active:scale-[0.98] dark:bg-brand-400 dark:text-warm-1000"
           >
             Como chegar
           </button>
           <button
             type="button"
             (click)="store.openContact(place())"
-            class="min-h-[48px] rounded-full border border-warm-1000 px-4 text-sm font-semibold text-warm-1000 transition active:scale-[0.98] dark:border-warm-300 dark:text-warm-50"
+            class="flex min-h-[48px] items-center justify-center rounded-full border border-warm-1000 px-3 py-2 text-center text-sm font-semibold leading-tight text-warm-1000 transition active:scale-[0.98] dark:border-warm-300 dark:text-warm-50"
           >
-            Entrar em contato
+            Contato
           </button>
         </div>
 
-        <!-- Ações rápidas (48px altura) -->
+        <!-- Ações rápidas (empilhamento limpo para não cortar em 320-375px) -->
         <div class="grid grid-cols-3 gap-2">
           <button
             type="button"
             (click)="store.toggleSaved(place().id)"
-            class="min-h-[48px] rounded-2xl border border-warm-200 px-3 text-xs font-semibold dark:border-warm-800"
+            class="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border border-warm-200 px-2 py-2 text-xs font-semibold leading-none dark:border-warm-800"
             [class]="store.savedIds().includes(place().id) ? 'bg-brand-100 text-brand-700 dark:bg-brand-600/25 dark:text-brand-400' : 'bg-warm-100 text-warm-1000 dark:bg-warm-900 dark:text-warm-50'"
           >
-            {{ store.savedIds().includes(place().id) ? '♥ Salvo' : '♡ Salvar' }}
+            <span class="text-sm">{{ store.savedIds().includes(place().id) ? '♥' : '♡' }}</span>
+            <span>{{ store.savedIds().includes(place().id) ? 'Salvo' : 'Salvar' }}</span>
           </button>
           <button
             type="button"
             (click)="store.toggleWant(place().id)"
-            class="min-h-[48px] rounded-2xl border border-warm-200 px-3 text-xs font-semibold dark:border-warm-800"
+            class="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border border-warm-200 px-2 py-2 text-xs font-semibold leading-none dark:border-warm-800"
             [class]="store.wantIds().includes(place().id) ? 'bg-brand-100 text-brand-700 dark:bg-brand-600/25 dark:text-brand-400' : 'bg-warm-100 text-warm-1000 dark:bg-warm-900 dark:text-warm-50'"
           >
-            {{ store.wantIds().includes(place().id) ? '★ Quero ir' : '☆ Quero ir' }}
+            <span class="text-sm">{{ store.wantIds().includes(place().id) ? '★' : '☆' }}</span>
+            <span>Quero ir</span>
           </button>
           <button
             type="button"
             (click)="store.sharePlace(place())"
-            class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 px-3 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
+            class="flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-2xl border border-warm-200 bg-warm-100 px-2 py-2 text-xs font-semibold leading-none text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
           >
-            Compartilhar
+            <span class="text-sm">↗</span>
+            <span>Enviar</span>
           </button>
         </div>
 

@@ -31,8 +31,9 @@ import {
     MenuPanelComponent,
     ColaborarPanelComponent,
   ],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="flex h-screen w-screen overflow-hidden bg-warm-50 text-warm-1000 dark:bg-warm-950 dark:text-warm-50">
+    <div class="app-viewport flex overflow-hidden bg-warm-50 text-warm-1000 dark:bg-warm-950 dark:text-warm-50">
       <!-- 1. RAIL DE NAVEGAÇÃO ESQUERDO (w-20 = 80px) -->
       <aside
         aria-label="Navegação desktop"

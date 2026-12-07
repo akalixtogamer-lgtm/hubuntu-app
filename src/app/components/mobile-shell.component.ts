@@ -13,11 +13,11 @@ import {
 } from './panels.component';
 
 /**
- * Shell Mobile do hubuntu (100% aderente ao Grid 8pt e à página 04 / Geometria do Figma):
- * - Margens flutuantes fixas de 16px (inset-x-4, top-4, bottom-4)
- * - Alvos de toque mínimos de 48×48px (h-12 w-12 / min-h-[48px])
- * - Raios concêntricos (28px externo - 12px/16px padding = 16px/12px interno)
- * - Vidro apenas para controles de navegação (nunca vidro sobre vidro, nunca texto longo em vidro)
+ * Shell Mobile nativo do hubuntu (100% Grid 8pt, safe-areas, zero corte de botões):
+ * - Host block h-full w-full min-h-0 para rolagem perfeita em iOS/Android
+ * - Bottom Tab Bar simétrico (grid-cols-3) com ícones + rótulos e safe-area inferior
+ * - Sheets contextuais com altura limitada (max-h-[52dvh]) e rolagem interna
+ * - Cápsula lateral do mapa oculta automaticamente quando sheets/busca abrem
  */
 @Component({
   selector: 'app-mobile-shell',
@@ -32,19 +32,21 @@ import {
     MenuPanelComponent,
     ColaborarPanelComponent,
   ],
+  host: { class: 'block h-full w-full min-h-0' },
   template: `
-    <div class="relative flex h-full w-full flex-col overflow-hidden bg-warm-50 text-warm-1000 dark:bg-warm-950 dark:text-warm-50">
+    <div class="relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-warm-50 text-warm-1000 dark:bg-warm-950 dark:text-warm-50">
       <!-- ABA MAPA -->
       @if (store.tab() === 'mapa') {
-        <div class="relative flex-1 overflow-hidden">
+        <div class="relative flex-1 min-h-0 w-full overflow-hidden">
           @if (store.viewMode() === 'map') {
             <app-map-canvas
               [controlsTopOffset]="store.hasFilters() || store.isOffline() ? 136 : 80"
               [showLegend]="false"
+              [hideControls]="store.nearbyOpen() || store.isSearchOpen()"
             />
           } @else {
-            <!-- Modo Lista (8pt grid: pt-36 = 144px, px-4 = 16px, pb-28 = 112px) -->
-            <div class="h-full overflow-y-auto bg-warm-50 px-4 pb-28 pt-36 dark:bg-warm-950">
+            <!-- Modo Lista com safe-area superior e inferior -->
+            <div class="pb-dock-safe h-full w-full overflow-y-auto overscroll-contain bg-warm-50 px-4 pt-36 dark:bg-warm-950">
               @if (store.filteredPlaces().length === 0) {
                 <div class="space-y-4 rounded-[28px] border border-warm-200 bg-white p-6 text-center dark:border-warm-800 dark:bg-warm-900">
                   <p class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
@@ -56,7 +58,7 @@ import {
                   <button
                     type="button"
                     (click)="store.clearAllFilters()"
-                    class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+                    class="min-h-[48px] w-full rounded-full bg-brand-700 px-6 py-3 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
                   >
                     Limpar filtros
                   </button>
@@ -72,8 +74,8 @@ import {
                           <span
                             class="inline-flex items-center gap-2 rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-warm-1000 dark:bg-warm-950 dark:text-warm-50"
                           >
-                            <span class="h-2 w-2 rounded-full" [style.backgroundColor]="store.categoryMeta[p.category].color"></span>
-                            {{ store.categoryMeta[p.category].label }}
+                            <span class="h-2 w-2 shrink-0 rounded-full" [style.backgroundColor]="store.categoryMeta[p.category].color"></span>
+                            <span class="truncate">{{ store.categoryMeta[p.category].label }}</span>
                           </span>
                           <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
                             {{ p.name }}
@@ -90,14 +92,14 @@ import {
                         <button
                           type="button"
                           (click)="store.selectPlace(p.id, true)"
-                          class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 px-4 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                          class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 px-3 py-2 text-center text-xs font-semibold leading-tight text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
                         >
                           Ver ficha
                         </button>
                         <button
                           type="button"
                           (click)="store.viewMode.set('map'); store.startRouteTo(p.id)"
-                          class="min-h-[48px] rounded-2xl bg-brand-700 px-4 text-xs font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+                          class="min-h-[48px] rounded-2xl bg-brand-700 px-3 py-2 text-center text-xs font-semibold leading-tight text-white dark:bg-brand-400 dark:text-warm-1000"
                         >
                           Como chegar
                         </button>
@@ -109,10 +111,10 @@ import {
             </div>
           }
 
-          <!-- Header Flutuante Glass (margem 16px, botões 48x48px, gap 8px) -->
+          <!-- Header Flutuante Glass (top-safe, inset-x-4, botões 48x48px perfeitamente alinhados) -->
           @if (!store.isSearchOpen()) {
-            <header class="pointer-events-none absolute inset-x-4 top-4 z-30 flex flex-col gap-2">
-              <div class="pointer-events-auto flex items-center gap-2">
+            <header class="top-safe pointer-events-none absolute inset-x-4 z-30 flex flex-col gap-2">
+              <div class="pointer-events-auto flex w-full items-center gap-2">
                 <button
                   type="button"
                   (click)="store.overlay.set('menu')"
@@ -161,9 +163,9 @@ import {
                 </button>
               </div>
 
-              <!-- Barra de resultados + Lista/Mapa (h-12 = 48px, gap 8px) -->
+              <!-- Barra de resultados + Lista/Mapa (h-12, gap 8px) -->
               @if (store.hasFilters() || store.viewMode() === 'list' || store.isOffline()) {
-                <div [class]="'pointer-events-auto flex min-h-[48px] items-center justify-between gap-2 rounded-full px-4 py-1 shadow-md ' + store.glassRegular()">
+                <div [class]="'pointer-events-auto flex min-h-[48px] w-full items-center justify-between gap-2 rounded-full px-4 py-1 shadow-md ' + store.glassRegular()">
                   <div class="flex min-w-0 items-center gap-2">
                     @if (store.isOffline()) {
                       <span class="h-2 w-2 shrink-0 rounded-full bg-[#3B6F4E]"></span>
@@ -175,7 +177,7 @@ import {
                       <button
                         type="button"
                         (click)="store.clearAllFilters()"
-                        class="text-xs font-bold text-brand-700 underline dark:text-brand-400"
+                        class="shrink-0 text-xs font-bold text-brand-700 underline dark:text-brand-400"
                       >
                         Limpar
                       </button>
@@ -204,17 +206,16 @@ import {
             </header>
           }
 
-          <!-- Overlay de Busca e Filtros (superfície sólida, raio 28px externo / 16px interno) -->
+          <!-- Overlay de Busca e Filtros (full-height seguro com rodapé fixo) -->
           @if (store.isSearchOpen()) {
-            <div class="absolute inset-0 z-40 flex flex-col bg-warm-1000/40 p-4 backdrop-blur-sm">
-              <div class="flex max-h-full flex-col overflow-hidden rounded-[28px] border border-warm-200 bg-white shadow-2xl dark:border-warm-800 dark:bg-warm-950">
-                <div class="flex items-center gap-2 border-b border-warm-200 p-4 dark:border-warm-800">
+            <div class="pt-safe pb-safe absolute inset-0 z-40 flex flex-col bg-warm-1000/45 px-4 backdrop-blur-sm">
+              <div class="flex min-h-0 max-h-full w-full flex-1 flex-col overflow-hidden rounded-[28px] border border-warm-200 bg-white shadow-2xl dark:border-warm-800 dark:bg-warm-950">
+                <div class="flex shrink-0 items-center gap-2 border-b border-warm-200 p-4 dark:border-warm-800">
                   <input
                     type="text"
                     [ngModel]="store.query()"
                     (ngModelChange)="store.query.set($event)"
                     placeholder="Buscar lugares, comidas, histórias..."
-                    autofocus
                     class="h-12 min-w-0 flex-1 rounded-2xl border border-warm-200 bg-warm-100 px-4 text-sm text-warm-1000 outline-none focus:border-brand-600 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
                   />
                   <button
@@ -227,8 +228,7 @@ import {
                   </button>
                 </div>
 
-                <div class="flex-1 space-y-6 overflow-y-auto p-4">
-                  <!-- Categorias -->
+                <div class="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4">
                   <div class="space-y-3">
                     <p class="text-xs font-semibold uppercase tracking-wider text-warm-700 dark:text-warm-400">
                       Categorias
@@ -238,21 +238,20 @@ import {
                         <button
                           type="button"
                           (click)="store.toggleCategory(cat)"
-                          class="flex min-h-[40px] items-center gap-2 rounded-full border px-4 text-xs font-semibold transition"
+                          class="flex min-h-[40px] items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition"
                           [class]="
                             store.selectedCategory() === cat
                               ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000'
                               : 'border-warm-200 bg-warm-100 text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50'
                           "
                         >
-                          <span class="h-2 w-2 rounded-full" [style.backgroundColor]="store.categoryMeta[cat].color"></span>
+                          <span class="h-2 w-2 shrink-0 rounded-full" [style.backgroundColor]="store.categoryMeta[cat].color"></span>
                           {{ store.categoryMeta[cat].label }}
                         </button>
                       }
                     </div>
                   </div>
 
-                  <!-- Filtros rápidos -->
                   <div class="space-y-3">
                     <p class="text-xs font-semibold uppercase tracking-wider text-warm-700 dark:text-warm-400">
                       Filtros
@@ -262,7 +261,7 @@ import {
                         <button
                           type="button"
                           (click)="store.toggleFilter(f)"
-                          class="min-h-[40px] rounded-full border px-4 text-xs font-semibold transition"
+                          class="min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold transition"
                           [class]="
                             store.activeFilters().includes(f)
                               ? 'border-brand-700 bg-brand-700 text-white dark:border-brand-400 dark:bg-brand-400 dark:text-warm-1000'
@@ -275,7 +274,6 @@ import {
                     </div>
                   </div>
 
-                  <!-- Buscas recentes -->
                   <div class="space-y-3">
                     <p class="text-xs font-semibold uppercase tracking-wider text-warm-700 dark:text-warm-400">
                       Buscas frequentes
@@ -285,7 +283,7 @@ import {
                         <button
                           type="button"
                           (click)="store.query.set(term)"
-                          class="min-h-[40px] rounded-full border border-warm-200 bg-white px-4 text-xs font-medium text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
+                          class="min-h-[40px] rounded-full border border-warm-200 bg-white px-4 py-2 text-xs font-medium text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
                         >
                           {{ term }}
                         </button>
@@ -293,12 +291,11 @@ import {
                     </div>
                   </div>
 
-                  <!-- Prévia de resultados -->
                   <div class="space-y-2">
                     <p class="text-xs font-semibold uppercase tracking-wider text-warm-700 tabular-nums dark:text-warm-400">
                       {{ store.filteredPlaces().length }} lugares encontrados
                     </p>
-                    @for (p of store.filteredPlaces().slice(0, 4); track p.id) {
+                    @for (p of store.filteredPlaces().slice(0, 5); track p.id) {
                       <button
                         type="button"
                         (click)="store.selectPlace(p.id, false)"
@@ -308,28 +305,28 @@ import {
                           <p class="truncate font-sora text-sm font-bold text-warm-1000 dark:text-warm-50">
                             {{ p.name }}
                           </p>
-                          <p class="text-xs text-warm-700 dark:text-warm-300">
+                          <p class="truncate text-xs text-warm-700 dark:text-warm-300">
                             {{ store.categoryMeta[p.category].label }} · {{ p.distanceMeters }} m
                           </p>
                         </div>
-                        <span class="text-xs font-bold text-brand-700 dark:text-brand-400">Ver →</span>
+                        <span class="shrink-0 text-xs font-bold text-brand-700 dark:text-brand-400">Ver →</span>
                       </button>
                     }
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 border-t border-warm-200 p-4 dark:border-warm-800">
+                <div class="grid shrink-0 grid-cols-2 gap-3 border-t border-warm-200 p-4 dark:border-warm-800">
                   <button
                     type="button"
                     (click)="store.clearAllFilters()"
-                    class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
+                    class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 px-3 py-2 text-sm font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
                   >
                     Limpar
                   </button>
                   <button
                     type="button"
                     (click)="store.isSearchOpen.set(false)"
-                    class="min-h-[48px] rounded-2xl bg-brand-700 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+                    class="min-h-[48px] rounded-2xl bg-brand-700 px-3 py-2 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
                   >
                     Ver no mapa
                   </button>
@@ -338,12 +335,12 @@ import {
             </div>
           }
 
-          <!-- Cartão / Sheet Contextual acima do Dock (bottom-24 = 96px = 16px + 64px + 16px) -->
+          <!-- Cartão / Sheet Contextual acima do Dock (sem cortar em telas curtas) -->
           @if (store.viewMode() === 'map' && !store.isSearchOpen() && !store.sheetExpanded()) {
-            <div class="pointer-events-none absolute inset-x-4 bottom-24 z-30">
+            <div class="bottom-above-dock pointer-events-none absolute inset-x-4 z-30">
               @if (store.activeRoute()) {
                 @if (store.selectedPlace(); as rp) {
-                  <div class="pointer-events-auto space-y-3 rounded-[28px] border border-warm-200 bg-white p-4 shadow-xl dark:border-warm-800 dark:bg-warm-950">
+                  <div class="pointer-events-auto max-h-[52dvh] space-y-3 overflow-y-auto overscroll-contain rounded-[28px] border border-warm-200 bg-white p-4 shadow-xl dark:border-warm-800 dark:bg-warm-950">
                     <div class="flex items-center justify-between gap-3">
                       <div class="min-w-0">
                         <span class="inline-block rounded-full bg-[#286A73]/15 px-3 py-1 text-xs font-bold text-[#286A73] tabular-nums dark:text-[#79C2D8]">
@@ -366,14 +363,14 @@ import {
                       <button
                         type="button"
                         (click)="store.sheetExpanded.set(true)"
-                        class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
+                        class="min-h-[48px] rounded-2xl border border-warm-200 bg-warm-100 px-3 py-2 text-center text-xs font-semibold leading-tight text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50"
                       >
-                        Ver ficha completa
+                        Ver ficha
                       </button>
                       <button
                         type="button"
                         (click)="store.activeRoute.set(null)"
-                        class="min-h-[48px] rounded-2xl bg-warm-1000 text-xs font-semibold text-warm-150 dark:bg-warm-100 dark:text-warm-1000"
+                        class="min-h-[48px] rounded-2xl bg-warm-1000 px-3 py-2 text-center text-xs font-semibold leading-tight text-warm-150 dark:bg-warm-100 dark:text-warm-1000"
                       >
                         Encerrar rota
                       </button>
@@ -382,13 +379,12 @@ import {
                 }
               } @else {
                 @if (store.selectedPlace(); as sp) {
-                  <!-- Mini Sheet do Lugar Selecionado (raios concêntricos 28px -> 16px) -->
-                  <div class="pointer-events-auto space-y-3 rounded-[28px] border border-warm-200 bg-white p-4 shadow-xl dark:border-warm-800 dark:bg-warm-950">
+                  <div class="pointer-events-auto max-h-[52dvh] space-y-3 overflow-y-auto overscroll-contain rounded-[28px] border border-warm-200 bg-white p-4 shadow-xl dark:border-warm-800 dark:bg-warm-950">
                     <div class="flex items-start justify-between gap-3">
                       <div class="min-w-0 space-y-1">
                         <div class="flex flex-wrap items-center gap-2">
                           <span class="inline-flex items-center gap-2 rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-warm-1000 dark:bg-warm-900 dark:text-warm-50">
-                            <span class="h-2 w-2 rounded-full" [style.backgroundColor]="store.categoryMeta[sp.category].color"></span>
+                            <span class="h-2 w-2 shrink-0 rounded-full" [style.backgroundColor]="store.categoryMeta[sp.category].color"></span>
                             {{ store.categoryMeta[sp.category].shortLabel }}
                           </span>
                           <span class="text-xs font-semibold text-warm-700 tabular-nums dark:text-warm-300">
@@ -415,43 +411,42 @@ import {
                       <button
                         type="button"
                         (click)="store.startRouteTo(sp.id)"
-                        class="min-h-[48px] rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+                        class="min-h-[48px] rounded-2xl bg-brand-700 px-3 py-2 text-center text-sm font-semibold leading-tight text-white dark:bg-brand-400 dark:text-warm-1000"
                       >
                         Como chegar
                       </button>
                       <button
                         type="button"
                         (click)="store.sheetExpanded.set(true)"
-                        class="min-h-[48px] rounded-2xl border border-warm-1000 px-4 text-sm font-semibold text-warm-1000 dark:border-warm-300 dark:text-warm-50"
+                        class="min-h-[48px] rounded-2xl border border-warm-1000 px-3 py-2 text-center text-sm font-semibold leading-tight text-warm-1000 dark:border-warm-300 dark:text-warm-50"
                       >
                         Ver ficha
                       </button>
                     </div>
                   </div>
                 } @else {
-                  <!-- Drawer compacto "Perto de você" -->
                   <div class="pointer-events-auto overflow-hidden rounded-[28px] border border-warm-200 bg-white shadow-xl dark:border-warm-800 dark:bg-warm-950">
                     <button
                       type="button"
                       (click)="store.nearbyOpen.set(!store.nearbyOpen())"
-                      class="flex min-h-[56px] w-full items-center justify-between px-4 py-3 text-left"
+                      class="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left"
                     >
-                      <div>
-                        <p class="font-sora text-sm font-bold text-warm-1000 dark:text-warm-50">
+                      <div class="min-w-0">
+                        <p class="truncate font-sora text-sm font-bold text-warm-1000 dark:text-warm-50">
                           Perto de você na Pequena África
                         </p>
-                        <p class="text-xs text-warm-700 tabular-nums dark:text-warm-300">
+                        <p class="truncate text-xs text-warm-700 tabular-nums dark:text-warm-300">
                           {{ store.filteredPlaces().length }} lugares no mapa · toque para explorar
                         </p>
                       </div>
-                      <span class="flex h-8 w-8 items-center justify-center rounded-full bg-warm-100 text-xs font-bold dark:bg-warm-900">
+                      <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-warm-100 text-xs font-bold dark:bg-warm-900">
                         {{ store.nearbyOpen() ? '↓' : '↑' }}
                       </span>
                     </button>
 
                     @if (store.nearbyOpen()) {
-                      <div class="max-h-64 space-y-2 overflow-y-auto border-t border-warm-200 p-4 dark:border-warm-800">
-                        @for (p of store.filteredPlaces().slice(0, 6); track p.id) {
+                      <div class="max-h-[42dvh] space-y-2 overflow-y-auto overscroll-contain border-t border-warm-200 p-4 dark:border-warm-800">
+                        @for (p of store.filteredPlaces().slice(0, 8); track p.id) {
                           <button
                             type="button"
                             (click)="store.nearbyOpen.set(false); store.selectPlace(p.id, false)"
@@ -461,7 +456,7 @@ import {
                               <p class="truncate font-sora text-sm font-semibold text-warm-1000 dark:text-warm-50">
                                 {{ p.name }}
                               </p>
-                              <p class="text-xs text-warm-700 dark:text-warm-300">
+                              <p class="truncate text-xs text-warm-700 dark:text-warm-300">
                                 {{ store.categoryMeta[p.category].label }} · {{ p.distanceMeters }} m
                               </p>
                             </div>
@@ -478,21 +473,21 @@ import {
         </div>
       }
 
-      <!-- ABA DESCOBRIR (8pt grid: px-4 pt-6 pb-28 space-y-6) -->
+      <!-- ABA DESCOBRIR (Header sticky + rolagem suave + safe-area) -->
       @if (store.tab() === 'descobrir') {
-        <div class="flex-1 space-y-6 overflow-y-auto px-4 pb-28 pt-6">
-          <header class="flex items-center justify-between">
-            <div>
-              <p class="font-sora text-sm font-extrabold tracking-[-0.03em] text-brand-700 dark:text-brand-400">
+        <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <header class="pt-safe flex shrink-0 items-center justify-between border-b border-warm-200 bg-warm-50/95 px-4 pb-3 backdrop-blur-md dark:border-warm-800 dark:bg-warm-950/95">
+            <div class="min-w-0">
+              <p class="font-sora text-xs font-extrabold tracking-[-0.03em] text-brand-700 dark:text-brand-400">
                 hubuntu
               </p>
-              <h1 class="font-sora text-2xl font-bold text-warm-1000 dark:text-warm-50">Descobrir</h1>
+              <h1 class="font-sora text-xl font-bold text-warm-1000 dark:text-warm-50">Descobrir</h1>
             </div>
             <button
               type="button"
               (click)="store.overlay.set('perfil')"
               [attr.aria-label]="auth.isAuthenticated() ? 'Abrir perfil' : 'Entrar ou criar conta'"
-              class="flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border border-warm-200 bg-white font-sora text-sm font-extrabold text-brand-700 dark:border-warm-800 dark:bg-warm-900 dark:text-brand-400"
+              class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-warm-200 bg-white font-sora text-sm font-extrabold text-brand-700 dark:border-warm-800 dark:bg-warm-900 dark:text-brand-400"
             >
               @if (auth.currentUser(); as u) {
                 @if (u.avatarDataUrl) {
@@ -509,199 +504,215 @@ import {
             </button>
           </header>
 
-          <!-- Roteiros a pé -->
-          <section class="space-y-4">
-            <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Roteiros a pé</h2>
-            <div class="space-y-4">
-              @for (tour of store.tours; track tour.id) {
-                <article class="space-y-4 rounded-[28px] border border-warm-200 bg-white p-4 shadow-sm dark:border-warm-800 dark:bg-warm-900">
-                  <div class="space-y-2">
-                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums text-brand-700 dark:text-brand-400">
-                      <span>{{ tour.durationLabel }}</span>
-                      <span>·</span>
-                      <span>{{ tour.distanceLabel }}</span>
-                      <span>·</span>
-                      <span>{{ tour.stops.length }} paradas</span>
+          <div class="pb-dock-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 pt-4">
+            <section class="space-y-4">
+              <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Roteiros a pé</h2>
+              <div class="space-y-4">
+                @for (tour of store.tours; track tour.id) {
+                  <article class="space-y-4 rounded-[28px] border border-warm-200 bg-white p-4 shadow-sm dark:border-warm-800 dark:bg-warm-900">
+                    <div class="space-y-2">
+                      <div class="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums text-brand-700 dark:text-brand-400">
+                        <span>{{ tour.durationLabel }}</span>
+                        <span>·</span>
+                        <span>{{ tour.distanceLabel }}</span>
+                        <span>·</span>
+                        <span>{{ tour.stops.length }} paradas</span>
+                      </div>
+                      <h3 class="font-sora text-lg font-bold text-warm-1000 dark:text-warm-50">
+                        {{ tour.title }}
+                      </h3>
+                      <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300">
+                        {{ tour.subtitle }}
+                      </p>
                     </div>
-                    <h3 class="font-sora text-lg font-bold text-warm-1000 dark:text-warm-50">
-                      {{ tour.title }}
+                    <button
+                      type="button"
+                      (click)="store.activeTour.set(tour)"
+                      class="min-h-[48px] w-full rounded-2xl bg-brand-700 px-4 py-3 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+                    >
+                      {{ store.isTourStarted(tour.id) ? 'Continuar roteiro' : 'Explorar roteiro' }}
+                    </button>
+                  </article>
+                }
+              </div>
+            </section>
+
+            <section class="space-y-4">
+              <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Memória & Novidades</h2>
+              <div class="space-y-4">
+                @for (story of store.stories; track story.id) {
+                  <article class="space-y-3 rounded-[28px] border border-warm-200 bg-white p-4 dark:border-warm-800 dark:bg-warm-900">
+                    <span class="inline-block rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-warm-950 dark:text-brand-400">
+                      {{ story.tag }}
+                    </span>
+                    <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
+                      {{ story.title }}
                     </h3>
                     <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300">
-                      {{ tour.subtitle }}
+                      {{ story.body }}
                     </p>
-                  </div>
-                  <button
-                    type="button"
-                    (click)="store.activeTour.set(tour)"
-                    class="min-h-[48px] w-full rounded-2xl bg-brand-700 px-4 text-sm font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
-                  >
-                    {{ store.isTourStarted(tour.id) ? 'Continuar roteiro' : 'Explorar roteiro' }}
-                  </button>
-                </article>
-              }
-            </div>
-          </section>
-
-          <!-- Matérias e novidades -->
-          <section class="space-y-4">
-            <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Memória & Novidades</h2>
-            <div class="space-y-4">
-              @for (story of store.stories; track story.id) {
-                <article class="space-y-3 rounded-[28px] border border-warm-200 bg-white p-4 dark:border-warm-800 dark:bg-warm-900">
-                  <span class="inline-block rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-warm-950 dark:text-brand-400">
-                    {{ story.tag }}
-                  </span>
-                  <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
-                    {{ story.title }}
-                  </h3>
-                  <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300">
-                    {{ story.body }}
-                  </p>
-                  <button
-                    type="button"
-                    (click)="store.selectPlace(story.linkedPlaceId, true)"
-                    class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-warm-100 px-4 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
-                  >
-                    Ver lugar no mapa →
-                  </button>
-                </article>
-              }
-            </div>
-          </section>
+                    <button
+                      type="button"
+                      (click)="store.selectPlace(story.linkedPlaceId, true)"
+                      class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-warm-100 px-4 py-3 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                    >
+                      Ver lugar no mapa →
+                    </button>
+                  </article>
+                }
+              </div>
+            </section>
+          </div>
         </div>
       }
 
-      <!-- ABA COMUNIDADE (8pt grid: px-4 pt-6 pb-28 space-y-6) -->
+      <!-- ABA COMUNIDADE (Header sticky + rolagem suave + safe-area) -->
       @if (store.tab() === 'comunidade') {
-        <div class="flex-1 space-y-6 overflow-y-auto px-4 pb-28 pt-6">
-          <header class="flex items-center justify-between">
-            <div>
-              <p class="font-sora text-sm font-extrabold tracking-[-0.03em] text-brand-700 dark:text-brand-400">
+        <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <header class="pt-safe flex shrink-0 items-center justify-between gap-3 border-b border-warm-200 bg-warm-50/95 px-4 pb-3 backdrop-blur-md dark:border-warm-800 dark:bg-warm-950/95">
+            <div class="min-w-0">
+              <p class="font-sora text-xs font-extrabold tracking-[-0.03em] text-brand-700 dark:text-brand-400">
                 hubuntu
               </p>
-              <h1 class="font-sora text-2xl font-bold text-warm-1000 dark:text-warm-50">Comunidade</h1>
+              <h1 class="font-sora text-xl font-bold text-warm-1000 dark:text-warm-50">Comunidade</h1>
             </div>
             <button
               type="button"
               (click)="store.openColaborar('negocio')"
-              class="min-h-[48px] rounded-full bg-brand-700 px-4 text-xs font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
+              class="min-h-[48px] shrink-0 rounded-full bg-brand-700 px-4 text-xs font-semibold text-white dark:bg-brand-400 dark:text-warm-1000"
             >
               + Colaborar
             </button>
           </header>
 
-          <!-- Filtros de agenda -->
-          <div class="flex gap-2">
-            @for (ef of eventFilters; track ef) {
-              <button
-                type="button"
-                (click)="store.eventFilter.set(ef)"
-                class="min-h-[40px] rounded-full border px-4 text-xs font-semibold transition"
-                [class]="
-                  store.eventFilter() === ef
-                    ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000'
-                    : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50'
-                "
-              >
-                {{ ef }}
-              </button>
-            }
+          <div class="pb-dock-safe min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain px-4 pt-4">
+            <div class="flex flex-wrap gap-2">
+              @for (ef of eventFilters; track ef) {
+                <button
+                  type="button"
+                  (click)="store.eventFilter.set(ef)"
+                  class="min-h-[40px] rounded-full border px-4 py-2 text-xs font-semibold transition"
+                  [class]="
+                    store.eventFilter() === ef
+                      ? 'border-warm-1000 bg-warm-1000 text-warm-150 dark:border-warm-100 dark:bg-warm-100 dark:text-warm-1000'
+                      : 'border-warm-200 bg-white text-warm-1000 dark:border-warm-800 dark:bg-warm-900 dark:text-warm-50'
+                  "
+                >
+                  {{ ef }}
+                </button>
+              }
+            </div>
+
+            <section class="space-y-4">
+              <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Agenda do território</h2>
+              <div class="space-y-3">
+                @for (ev of store.visibleEvents(); track ev.id) {
+                  <article class="space-y-3 rounded-[28px] border border-warm-200 bg-white p-4 dark:border-warm-800 dark:bg-warm-900">
+                    <span class="inline-block rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-warm-950 dark:text-brand-400">
+                      {{ ev.dateLabel }}
+                    </span>
+                    <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
+                      {{ ev.title }}
+                    </h3>
+                    <p class="text-sm leading-6 text-warm-700 dark:text-warm-300">
+                      {{ ev.description }}
+                    </p>
+                    <button
+                      type="button"
+                      (click)="store.selectPlace(ev.placeId, false)"
+                      class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-warm-100 px-4 py-3 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
+                    >
+                      Ver no mapa
+                    </button>
+                  </article>
+                }
+              </div>
+            </section>
+
+            <section class="space-y-4">
+              <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Projetos sociais</h2>
+              <div class="space-y-3">
+                @for (proj of store.socialProjects; track proj.id) {
+                  <article class="space-y-2 rounded-[28px] border border-warm-200 bg-white p-4 dark:border-warm-800 dark:bg-warm-900">
+                    <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">{{ proj.name }}</h3>
+                    <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300">{{ proj.summary }}</p>
+                    <p class="rounded-2xl bg-warm-100 p-3 text-xs font-medium text-warm-700 dark:bg-warm-950 dark:text-warm-300">
+                      Como apoiar: {{ proj.howToSupport }}
+                    </p>
+                  </article>
+                }
+              </div>
+            </section>
           </div>
-
-          <!-- Eventos -->
-          <section class="space-y-4">
-            <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Agenda do território</h2>
-            <div class="space-y-3">
-              @for (ev of store.visibleEvents(); track ev.id) {
-                <article class="space-y-3 rounded-[28px] border border-warm-200 bg-white p-4 dark:border-warm-800 dark:bg-warm-900">
-                  <span class="inline-block rounded-full bg-warm-100 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-warm-950 dark:text-brand-400">
-                    {{ ev.dateLabel }}
-                  </span>
-                  <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">
-                    {{ ev.title }}
-                  </h3>
-                  <p class="text-sm leading-6 text-warm-700 dark:text-warm-300">
-                    {{ ev.description }}
-                  </p>
-                  <button
-                    type="button"
-                    (click)="store.selectPlace(ev.placeId, false)"
-                    class="min-h-[48px] w-full rounded-2xl border border-warm-200 bg-warm-100 px-4 text-xs font-semibold text-warm-1000 dark:border-warm-800 dark:bg-warm-950 dark:text-warm-50"
-                  >
-                    Ver no mapa
-                  </button>
-                </article>
-              }
-            </div>
-          </section>
-
-          <!-- Projetos sociais -->
-          <section class="space-y-4">
-            <h2 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">Projetos sociais</h2>
-            <div class="space-y-3">
-              @for (proj of store.socialProjects; track proj.id) {
-                <article class="space-y-2 rounded-[28px] border border-warm-200 bg-white p-4 dark:border-warm-800 dark:bg-warm-900">
-                  <h3 class="font-sora text-base font-bold text-warm-1000 dark:text-warm-50">{{ proj.name }}</h3>
-                  <p class="font-literata text-sm leading-6 text-warm-700 dark:text-warm-300">{{ proj.summary }}</p>
-                  <p class="rounded-2xl bg-warm-100 p-3 text-xs font-medium text-warm-700 dark:bg-warm-950 dark:text-warm-300">
-                    Como apoiar: {{ proj.howToSupport }}
-                  </p>
-                </article>
-              }
-            </div>
-          </section>
         </div>
       }
 
-      <!-- Bottom Dock Flutuante Glass (margem 16px, altura 64px, padding 8px, botões 48px) -->
+      <!-- Bottom Tab Bar Nativo Flutuante (grid-cols-3 simétrico, ícones + labels, safe-area) -->
       @if (!store.isSearchOpen() && !store.sheetExpanded() && store.overlay() === 'none' && !store.activeTour()) {
         <nav
           aria-label="Navegação principal"
-          [class]="'absolute inset-x-4 bottom-4 z-30 flex h-16 items-center gap-2 rounded-full p-2 shadow-xl ' + store.glassRegular()"
+          [class]="'bottom-safe absolute inset-x-4 z-30 grid h-16 grid-cols-3 items-center gap-2 rounded-full p-2 shadow-xl ' + store.glassRegular()"
         >
           <button
             type="button"
             (click)="store.tab.set('mapa')"
-            class="flex h-12 flex-1 items-center justify-center rounded-full text-xs font-bold transition"
+            class="flex h-12 flex-col items-center justify-center gap-1 rounded-full px-2 transition"
             [class]="
               store.tab() === 'mapa'
                 ? 'bg-warm-1000 text-warm-150 dark:bg-brand-400 dark:text-warm-1000'
                 : 'text-warm-700 dark:text-warm-300'
             "
           >
-            Mapa
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+            <span class="text-[11px] font-bold leading-none">Mapa</span>
           </button>
+
           <button
             type="button"
             (click)="store.tab.set('descobrir')"
-            class="flex h-12 flex-1 items-center justify-center rounded-full text-xs font-bold transition"
+            class="flex h-12 flex-col items-center justify-center gap-1 rounded-full px-2 transition"
             [class]="
               store.tab() === 'descobrir'
                 ? 'bg-warm-1000 text-warm-150 dark:bg-brand-400 dark:text-warm-1000'
                 : 'text-warm-700 dark:text-warm-300'
             "
           >
-            Descobrir
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+            </svg>
+            <span class="text-[11px] font-bold leading-none">Descobrir</span>
           </button>
+
           <button
             type="button"
             (click)="store.tab.set('comunidade')"
-            class="flex h-12 flex-1 items-center justify-center rounded-full text-xs font-bold transition"
+            class="flex h-12 flex-col items-center justify-center gap-1 rounded-full px-2 transition"
             [class]="
               store.tab() === 'comunidade'
                 ? 'bg-warm-1000 text-warm-150 dark:bg-brand-400 dark:text-warm-1000'
                 : 'text-warm-700 dark:text-warm-300'
             "
           >
-            Comunidade
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+            <span class="text-[11px] font-bold leading-none">Comunidade</span>
           </button>
         </nav>
       }
 
-      <!-- Modais de Tela Cheia (Ficha, Roteiro, Perfil, Menu, Colaborar) -->
+      <!-- Modais de Tela Cheia (com flex-col + h-full garantido pelos hosts) -->
       @if (store.sheetExpanded()) {
         @if (store.selectedPlace(); as fullPlace) {
-          <div class="absolute inset-0 z-50">
+          <div class="absolute inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-white dark:bg-warm-950">
             <app-place-detail
               [place]="fullPlace"
               (closed)="store.sheetExpanded.set(false)"
@@ -711,7 +722,7 @@ import {
       }
 
       @if (store.activeTour(); as tour) {
-        <div class="absolute inset-0 z-50">
+        <div class="absolute inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-white dark:bg-warm-950">
           <app-tour-detail-panel
             [tour]="tour"
             (closed)="store.activeTour.set(null)"
@@ -720,19 +731,19 @@ import {
       }
 
       @if (store.overlay() === 'perfil') {
-        <div class="absolute inset-0 z-50">
+        <div class="absolute inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-white dark:bg-warm-950">
           <app-perfil-panel (closed)="store.overlay.set('none')" />
         </div>
       }
 
       @if (store.overlay() === 'menu') {
-        <div class="absolute inset-0 z-50">
+        <div class="absolute inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-white dark:bg-warm-950">
           <app-menu-panel (closed)="store.overlay.set('none')" />
         </div>
       }
 
       @if (store.overlay() === 'colaborar') {
-        <div class="absolute inset-0 z-50">
+        <div class="absolute inset-0 z-50 flex h-full w-full flex-col overflow-hidden bg-white dark:bg-warm-950">
           <app-colaborar-panel (closed)="store.overlay.set('none')" />
         </div>
       }
