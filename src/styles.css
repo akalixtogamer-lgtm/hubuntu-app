@@ -90,6 +90,12 @@ app-root {
   background: #2c241f !important;
   border: 1px solid #40362f !important;
 }
+.maplibregl-map,
+.maplibregl-canvas-container,
+.maplibregl-canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
 .maplibregl-canvas:focus {
   outline: none;
 }

@@ -14,20 +14,32 @@ import {
 import * as maplibregl from 'maplibre-gl';
 import { HubuntuStore } from '../state/hubuntu.store';
 
-const OPENFREEMAP_3D_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-
-function createRasterStyle(isDark: boolean): maplibregl.StyleSpecification {
-  const tileUrl = isDark
-    ? 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png'
-    : 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png';
+function createTileStyle(isDark: boolean, provider: 'carto' | 'osm'): maplibregl.StyleSpecification {
+  const tiles =
+    provider === 'osm'
+      ? ['https://tile.openstreetmap.org/{z}/{x}/{y}.png']
+      : isDark
+        ? [
+            'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+            'https://b.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+            'https://c.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+            'https://d.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}@2x.png',
+          ]
+        : [
+            'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            'https://b.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            'https://c.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+            'https://d.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}@2x.png',
+          ];
 
   return {
     version: 8,
     sources: {
       basemap: {
         type: 'raster',
-        tiles: [tileUrl],
+        tiles,
         tileSize: 256,
+        maxzoom: 19,
         attribution: '© OpenStreetMap · © CARTO',
       },
     },
@@ -37,17 +49,21 @@ function createRasterStyle(isDark: boolean): maplibregl.StyleSpecification {
         type: 'raster',
         source: 'basemap',
         minzoom: 0,
-        maxzoom: 20,
+        maxzoom: 22,
+        paint: {
+          'raster-fade-duration': 180,
+        },
       },
     ],
   };
 }
 
 /**
- * Mapa Interativo estilo Google Maps (MapLibre GL JS):
- * - Navegação contínua pelas ruas reais da Pequena África e de todo o Rio de Janeiro
- *   (arrastar infinito, zoom no cursor, pinça, rotação e inclinação 3D de edifícios).
- * - Controles flutuantes Glass a 16px (right-4) com alvos 48×48px (Grid 8pt Figma).
+ * Mapa Interativo contínuo estilo Google Maps (MapLibre GL JS):
+ * - Tiles multi-CDN (CARTO Voyager / Dark Matter com fallback automático para OpenStreetMap)
+ *   para carregamento rápido e completo de ponta a ponta sem espaços vazios.
+ * - Redimensionamento automático (ResizeObserver + RAF + orientationchange) para nunca cortar o canvas.
+ * - Controles flutuantes Glass a 16px (right-4) seguindo rigorosamente o Grid 8pt.
  */
 @Component({
   selector: 'app-map-canvas',
@@ -56,19 +72,19 @@ function createRasterStyle(isDark: boolean): maplibregl.StyleSpecification {
   host: { class: 'block h-full w-full min-h-0' },
   template: `
     <div class="relative h-full w-full overflow-hidden bg-[#EDE6D9] dark:bg-[#1E1916]">
-      <!-- Canvas WebGL contínuo do MapLibre -->
-      <div #mapHost class="h-full w-full"></div>
+      <!-- Canvas WebGL ancorado em 100% da área disponível -->
+      <div #mapHost class="absolute inset-0 h-full w-full"></div>
 
-      <!-- Indicador discreto de carregamento inicial dos tiles -->
+      <!-- Indicador breve enquanto os primeiros tiles baixam -->
       @if (!mapReady()) {
-        <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EDE6D9]/70 dark:bg-[#1E1916]/70">
+        <div class="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-[#EDE6D9]/60 dark:bg-[#1E1916]/60">
           <div class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-warm-1000 shadow-md dark:bg-warm-900 dark:text-warm-50">
-            Carregando mapa da Pequena África...
+            Carregando ruas da Pequena África...
           </div>
         </div>
       }
 
-      <!-- Cápsula lateral Glass (40px compacto no mobile p/ não colidir com cards, 48px no desktop; margem 16px) -->
+      <!-- Cápsula lateral Glass (40px compacto no mobile, 48px no desktop; margem 16px) -->
       @if (!hideControls()) {
         <div
           [class]="'absolute right-4 z-30 flex flex-col items-center rounded-full p-1 shadow-lg ' + store.glassClear()"
@@ -167,14 +183,20 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
 
   private map: maplibregl.Map | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private resizeTimers: ReturnType<typeof setTimeout>[] = [];
   private placeMarkers = new Map<string, { marker: maplibregl.Marker; el: HTMLButtonElement }>();
   private userMarker: maplibregl.Marker | null = null;
   private routeEtaMarker: maplibregl.Marker | null = null;
   private appliedThemeDark: boolean | null = null;
-  private fallbackApplied = false;
+  private provider: 'carto' | 'osm' = 'carto';
+  private tileErrorCount = 0;
+
+  private readonly onWindowResize = () => {
+    this.map?.resize();
+  };
 
   constructor() {
-    // Atualiza estilo dos pins quando filtro ou seleção muda
+    // Atualiza pins quando filtro ou seleção muda
     effect(() => {
       const selectedId = this.store.selectedPlaceId();
       const matched = this.store.matchedIdSet();
@@ -201,7 +223,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
       this.renderRoute(route);
     });
 
-    // Atualiza posição do marcador do usuário
+    // Atualiza posição do usuário
     effect(() => {
       const coords = this.store.userCoords();
       if (this.userMarker) {
@@ -209,7 +231,7 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
       }
     });
 
-    // Reage ao botão centralizar / recenter
+    // Centralizar câmera
     effect(() => {
       const nonce = this.store.recenterNonce();
       if (nonce > 0 && this.map) {
@@ -217,8 +239,8 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         this.map.flyTo({
           center: [c.lng, c.lat],
           zoom: 16.2,
-          pitch: this.store.mapMode() === '3d' ? 50 : 0,
-          bearing: this.store.mapMode() === '3d' ? -16 : 0,
+          pitch: this.store.mapMode() === '3d' ? 46 : 0,
+          bearing: this.store.mapMode() === '3d' ? -14 : 0,
           duration: 700,
         });
       }
@@ -229,21 +251,22 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
       const mode = this.store.mapMode();
       if (!this.map) return;
       this.map.easeTo({
-        pitch: mode === '3d' ? 52 : 0,
-        bearing: mode === '3d' ? -16 : 0,
-        duration: 500,
+        pitch: mode === '3d' ? 46 : 0,
+        bearing: mode === '3d' ? -14 : 0,
+        duration: 450,
       });
     });
 
-    // Alterna estilo claro / escuro do mapa
+    // Alterna estilo claro / escuro
     effect(() => {
       const dark = this.store.isDark();
       if (!this.map || this.appliedThemeDark === null || this.appliedThemeDark === dark) {
         return;
       }
       this.appliedThemeDark = dark;
-      this.fallbackApplied = false;
-      this.map.setStyle(dark ? createRasterStyle(true) : OPENFREEMAP_3D_STYLE);
+      this.provider = 'carto';
+      this.tileErrorCount = 0;
+      this.map.setStyle(createTileStyle(dark, 'carto'));
     });
   }
 
@@ -254,14 +277,15 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       const map = new maplibregl.Map({
         container: this.mapHost.nativeElement,
-        style: initialDark ? createRasterStyle(true) : OPENFREEMAP_3D_STYLE,
+        style: createTileStyle(initialDark, 'carto'),
         center: [-43.1865, -22.8973],
-        zoom: 16.1,
-        minZoom: 12,
-        maxZoom: 19.5,
-        pitch: this.store.mapMode() === '3d' ? 50 : 0,
-        bearing: this.store.mapMode() === '3d' ? -16 : 0,
+        zoom: 16.0,
+        minZoom: 11,
+        maxZoom: 19,
+        pitch: this.store.mapMode() === '3d' ? 46 : 0,
+        bearing: this.store.mapMode() === '3d' ? -14 : 0,
         attributionControl: false,
+        fadeDuration: 150,
       });
 
       map.addControl(
@@ -269,24 +293,36 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
         'bottom-right'
       );
 
-      map.on('error', () => {
-        if (!this.fallbackApplied && !this.store.isDark()) {
-          this.fallbackApplied = true;
-          map.setStyle(createRasterStyle(false));
+      const markReady = () => {
+        if (!this.mapReady()) {
+          this.zone.run(() => this.mapReady.set(true));
         }
-      });
+      };
 
       map.on('load', () => {
-        this.zone.run(() => {
-          this.mapReady.set(true);
-          this.ensureRouteLayers();
-          this.renderRoute(this.store.activeRoute());
-        });
+        map.resize();
+        this.ensureRouteLayers();
+        this.renderRoute(this.store.activeRoute());
+        markReady();
+      });
+
+      map.on('idle', () => {
+        map.resize();
+        markReady();
       });
 
       map.on('style.load', () => {
         this.ensureRouteLayers();
         this.renderRoute(this.store.activeRoute());
+        map.resize();
+      });
+
+      map.on('error', () => {
+        this.tileErrorCount += 1;
+        if (this.provider === 'carto' && this.tileErrorCount >= 3) {
+          this.provider = 'osm';
+          map.setStyle(createTileStyle(this.store.isDark(), 'osm'));
+        }
       });
 
       map.on('click', () => {
@@ -303,14 +339,31 @@ export class MapCanvasComponent implements AfterViewInit, OnDestroy {
       this.mountUserMarker();
       this.mountPlaceMarkers();
 
+      // Garante redimensionamento completo do canvas WebGL após o layout estabilizar
+      requestAnimationFrame(() => map.resize());
+      this.resizeTimers.push(
+        setTimeout(() => map.resize(), 150),
+        setTimeout(() => map.resize(), 450),
+        setTimeout(() => {
+          map.resize();
+          markReady();
+        }, 1600)
+      );
+
       this.resizeObserver = new ResizeObserver(() => {
         this.map?.resize();
       });
       this.resizeObserver.observe(this.mapHost.nativeElement);
+      window.addEventListener('resize', this.onWindowResize);
+      window.addEventListener('orientationchange', this.onWindowResize);
     });
   }
 
   ngOnDestroy(): void {
+    this.resizeTimers.forEach((t) => clearTimeout(t));
+    this.resizeTimers = [];
+    window.removeEventListener('resize', this.onWindowResize);
+    window.removeEventListener('orientationchange', this.onWindowResize);
     this.resizeObserver?.disconnect();
     this.routeEtaMarker?.remove();
     this.userMarker?.remove();

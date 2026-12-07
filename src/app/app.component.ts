@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, NgZone, OnDestroy, OnInit, signal } from '@angular/core';
 import { DesktopShellComponent } from './components/desktop-shell.component';
 import { MobileShellComponent } from './components/mobile-shell.component';
 import { AuthService } from './state/auth.service';
@@ -202,13 +202,14 @@ import { HubuntuStore } from './state/hubuntu.store';
             <app-mobile-shell />
           </div>
         </div>
-      } @else {
-        <!-- Desktop Split-Screen (≥ 1024px) -->
-        <div class="app-viewport hidden overflow-hidden lg:flex">
+      } @else if (isDesktop()) {
+        <!-- Desktop Split-Screen (≥ 1024px) — monta apenas 1 instância WebGL por vez -->
+        <div class="app-viewport flex overflow-hidden">
           <app-desktop-shell />
         </div>
-        <!-- Mobile Nativo (< 1024px) -->
-        <div class="app-viewport flex overflow-hidden lg:hidden">
+      } @else {
+        <!-- Mobile Nativo (< 1024px) — monta apenas 1 instância WebGL por vez -->
+        <div class="app-viewport flex overflow-hidden">
           <app-mobile-shell />
         </div>
       }
@@ -218,7 +219,16 @@ import { HubuntuStore } from './state/hubuntu.store';
 export class AppComponent implements OnInit, OnDestroy {
   readonly store = inject(HubuntuStore);
   readonly auth = inject(AuthService);
+  private readonly zone = inject(NgZone);
   private splashTimer: ReturnType<typeof setTimeout> | null = null;
+  private desktopMediaQuery: MediaQueryList | null = null;
+  private readonly onMediaChange = (e: MediaQueryListEvent) => {
+    this.zone.run(() => this.isDesktop.set(e.matches));
+  };
+
+  isDesktop = signal(
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false
+  );
 
   openAuthFromWelcome() {
     this.store.overlay.set('perfil');
@@ -231,6 +241,11 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    if (typeof window !== 'undefined') {
+      this.desktopMediaQuery = window.matchMedia('(min-width: 1024px)');
+      this.isDesktop.set(this.desktopMediaQuery.matches);
+      this.desktopMediaQuery.addEventListener('change', this.onMediaChange);
+    }
     this.splashTimer = setTimeout(() => {
       if (this.store.stage() === 'splash') {
         this.store.stage.set('welcome');
@@ -240,5 +255,6 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     if (this.splashTimer) clearTimeout(this.splashTimer);
+    this.desktopMediaQuery?.removeEventListener('change', this.onMediaChange);
   }
 }
